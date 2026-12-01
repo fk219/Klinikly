@@ -10,6 +10,7 @@ export type AppointmentDoc = {
   slotStartAt: Date;
   reason: string;
   status: AppointmentStatus;
+  idempotencyKey?: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -21,7 +22,8 @@ const appointmentSchema = new Schema<AppointmentDoc>(
     doctorId: { type: Schema.Types.ObjectId, ref: 'Doctor', required: true, index: true },
     slotStartAt: { type: Date, required: true, index: true },
     reason: { type: String, required: true, trim: true },
-    status: { type: String, required: true, enum: ['scheduled', 'cancelled', 'completed'] }
+    status: { type: String, required: true, enum: ['scheduled', 'cancelled', 'completed'] },
+    idempotencyKey: { type: String, default: null }
   },
   { timestamps: true }
 );
@@ -31,6 +33,14 @@ appointmentSchema.index({ doctorId: 1, slotStartAt: -1 });
 appointmentSchema.index(
   { doctorId: 1, slotStartAt: 1 },
   { unique: true, partialFilterExpression: { status: 'scheduled' } }
+);
+appointmentSchema.index(
+  { patientUserId: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+    name: 'patient_idempotency_key'
+  }
 );
 
 export const AppointmentModel =

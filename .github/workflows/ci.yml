@@ -44,6 +44,13 @@ jobs:
           JWT_ACCESS_SECRET: ci-access-secret-32chars-minimum
           JWT_REFRESH_SECRET: ci-refresh-secret-32chars-minimum
 
+      - name: Coverage gate
+        run: npm --workspace apps/api run test:coverage
+        env:
+          MONGODB_URI: mongodb://localhost:27017/klinikly_test
+          JWT_ACCESS_SECRET: ci-access-secret-32chars-minimum
+          JWT_REFRESH_SECRET: ci-refresh-secret-32chars-minimum
+
       - name: Build web
         run: npm run build:web
         env:

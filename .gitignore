@@ -31,3 +31,8 @@ dist-ssr
 # Playwright
 playwright-report/
 test-results/
+
+# Test coverage
+coverage/
+**/coverage/
+

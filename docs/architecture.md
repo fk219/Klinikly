@@ -33,6 +33,22 @@ Availability is generated ahead of time from a weekly `AvailabilityRule`. Bookin
 
 The appointment collection has a unique partial index on `(doctorId, slotStartAt)` for appointments with status `scheduled`. Even if application code races, MongoDB rejects a second scheduled appointment for the same doctor/time.
 
+### A booking key makes the client retry safe
+
+A patient may send an `idempotencyKey` with a booking. The appointment collection has a unique partial index on `(patientUserId, idempotencyKey)`. A repeated request returns the original appointment instead of claiming a second slot. If two requests race, the loser waits briefly for the winner's row and returns it. A key reused with a different slot still returns the original appointment; the key identifies the booking attempt, not the slot.
+
+### Reschedule reserves, moves, then releases
+
+Reschedule claims the new slot with the same conditional update, moves the appointment using an optimistic guard on the old start time, then releases the old slot. If the move fails, the new reservation is released. This is written to avoid a double-booked slot, but it is not one MongoDB transaction.
+
+### Waitlist offers are time-limited
+
+A waiting entry is unique per doctor/patient while active. On cancellation, the earliest waiting entry whose preferred window matches the slot is marked `offered`, with `offerExpiresAt`. Accepting the offer claims the offered slot and creates a normal appointment. Expired offers must wait for the next cancellation.
+
+### Outbox, not an inline email call
+
+Booking, cancellation, reschedule, and waitlist offers enqueue an `OutboxMessage` with a dedupe key. A worker drains due messages, retries with backoff, and records attempts and the last error. The demo adapter logs deliveries; the contract is ready for an email or SMS adapter.
+
 ### Tenant isolation is enforced twice
 
 The admin middleware verifies the JWT, checks the `hospital_admin` role, and resolves the administrator's `HospitalAdmin` mapping. Every admin query and write includes that `hospitalId`. Cross-hospital reads and writes are covered by tests.
@@ -56,23 +72,28 @@ Booking, cancellation, and completion append an `AuditLog` entry carrying hospit
 | `doctors` | Hospital-scoped specialists | hospital + active |
 | `availabilityrules` | Weekly schedule windows | doctor + weekday |
 | `availabilityslots` | Concrete claimable times | doctor + start unique |
-| `appointments` | Booked visits | hospital, patient, doctor + start, partial unique scheduled |
+| `appointments` | Booked visits | hospital, patient, doctor + start, partial unique scheduled, patient + idempotency key |
+| `waitlistentries` | Waiting, offered, converted, expired | doctor + status + created, active doctor/patient unique |
+| `outboxmessages` | Durable notification intent | dedupe key unique, status + availableAt |
 | `auditlogs` | Append-only admin/patient actions | hospital + created, entity + created |
 
 ## Booking sequence
 
 1. Authenticate the patient and validate the request.
-2. Resolve the active doctor.
-3. Atomically claim the slot (`available → booked`).
-4. Create the scheduled appointment.
-5. If appointment creation fails, release the slot.
-6. Append the audit entry.
-7. Return the appointment.
+2. If an idempotency key is present, return the existing appointment for that patient/key.
+3. Resolve the active doctor.
+4. Atomically claim the slot (`available → booked`).
+5. Create the scheduled appointment with the key; on a duplicate key, release the slot and return the winner.
+6. If appointment creation fails, release the slot.
+7. Append the audit entry and enqueue the confirmation in the outbox.
+8. Return the appointment.
+
+Cancellation changes the status, releases the slot, writes the audit entry, enqueues a cancellation message, then tries to offer the slot to the earliest matching waitlist entry. Reschedule reserves the new slot, moves the appointment with an optimistic guard, releases the old slot, audits, and enqueues a message. Accepting a waitlist offer claims the offered slot and creates a normal appointment.
 
 ## What is intentionally not here
 
 - Payments and insurance.
-- Real email/SMS delivery. The audit log is the current source of operational truth.
+- Real email/SMS delivery. The outbox stores and retries the message, but the demo adapter only logs it.
 - Calendar sync.
 - Multi-region deployment.
 

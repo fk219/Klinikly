@@ -8,6 +8,9 @@ import { UserModel } from '../db/models/User.js';
 import { DoctorModel } from '../db/models/Doctor.js';
 import { AvailabilitySlotModel } from '../db/models/AvailabilitySlot.js';
 import { AppointmentModel } from '../db/models/Appointment.js';
+import { WaitlistEntryModel } from '../db/models/WaitlistEntry.js';
+import { OutboxMessageModel } from '../db/models/OutboxMessage.js';
+import { enqueueOutbox, processOutboxBatch } from '../outbox/outbox.service.js';
 
 let mongo: MongoMemoryServer;
 let app: Express;
@@ -29,7 +32,9 @@ beforeAll(async () => {
     UserModel.syncIndexes(),
     DoctorModel.syncIndexes(),
     AvailabilitySlotModel.syncIndexes(),
-    AppointmentModel.syncIndexes()
+    AppointmentModel.syncIndexes(),
+    WaitlistEntryModel.syncIndexes(),
+    OutboxMessageModel.syncIndexes()
   ]);
 });
 
@@ -45,7 +50,9 @@ beforeEach(async () => {
     UserModel.syncIndexes(),
     DoctorModel.syncIndexes(),
     AvailabilitySlotModel.syncIndexes(),
-    AppointmentModel.syncIndexes()
+    AppointmentModel.syncIndexes(),
+    WaitlistEntryModel.syncIndexes(),
+    OutboxMessageModel.syncIndexes()
   ]);
 });
 
@@ -226,3 +233,215 @@ describe('appointments', () => {
   });
 });
 
+
+  it('returns the same appointment for a repeated idempotency key', async () => {
+    const { createAccessToken } = await import('../auth/tokens.js');
+
+    const hospital = await HospitalModel.create({ name: 'Key Hospital', slug: 'key-hospital', status: 'active' });
+    const patient = await UserModel.create({
+      email: 'key@example.com',
+      passwordHash: 'hash',
+      name: 'Key Patient',
+      role: 'patient'
+    });
+    const doctor = await DoctorModel.create({
+      hospitalId: hospital._id,
+      name: 'Dr Key',
+      specialty: 'Cardiology',
+      bio: 'Bio',
+      consultationFee: 100,
+      rating: 4.9,
+      active: true
+    });
+    const startAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await AvailabilitySlotModel.create({
+      hospitalId: hospital._id,
+      doctorId: doctor._id,
+      startAt,
+      status: 'available',
+      source: 'generated'
+    });
+
+    const token = createAccessToken({ userId: patient._id.toString(), role: 'patient' });
+    const payload = {
+      doctorId: doctor._id.toString(),
+      slotStartAt: startAt.toISOString(),
+      reason: 'Idempotent checkup',
+      idempotencyKey: 'booking-key-12345'
+    };
+
+    const responses = await Promise.all(
+      Array.from({ length: 2 }, () =>
+        request(app).post('/appointments').set('Authorization', `Bearer ${token}`).send(payload)
+      )
+    );
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(responses[0].body.data.id).toBe(responses[1].body.data.id);
+    expect(await AppointmentModel.countDocuments({ idempotencyKey: 'booking-key-12345' })).toBe(1);
+    expect(await OutboxMessageModel.countDocuments({ dedupeKey: /^appointment:/ })).toBe(1);
+  }, 30_000);
+
+  it('reschedules an appointment and releases the old slot', async () => {
+    const { createAccessToken } = await import('../auth/tokens.js');
+
+    const hospital = await HospitalModel.create({ name: 'Move Hospital', slug: 'move-hospital', status: 'active' });
+    const patient = await UserModel.create({
+      email: 'move@example.com',
+      passwordHash: 'hash',
+      name: 'Move Patient',
+      role: 'patient'
+    });
+    const doctor = await DoctorModel.create({
+      hospitalId: hospital._id,
+      name: 'Dr Move',
+      specialty: 'Cardiology',
+      bio: 'Bio',
+      consultationFee: 100,
+      rating: 4.9,
+      active: true
+    });
+    const firstStart = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const secondStart = new Date(Date.now() + 48 * 60 * 60 * 1000);
+    await AvailabilitySlotModel.create([
+      { hospitalId: hospital._id, doctorId: doctor._id, startAt: firstStart, status: 'available', source: 'generated' },
+      { hospitalId: hospital._id, doctorId: doctor._id, startAt: secondStart, status: 'available', source: 'generated' }
+    ]);
+
+    const token = createAccessToken({ userId: patient._id.toString(), role: 'patient' });
+    const booked = await request(app)
+      .post('/appointments')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ doctorId: doctor._id.toString(), slotStartAt: firstStart.toISOString(), reason: 'Move me' });
+
+    const moved = await request(app)
+      .post(`/appointments/${booked.body.data.id}/reschedule`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({ slotStartAt: secondStart.toISOString() });
+
+    expect(moved.status).toBe(200);
+    expect(moved.body.data.slotStartAt).toBe(secondStart.toISOString());
+
+    const [firstSlot, secondSlot] = await Promise.all([
+      AvailabilitySlotModel.findOne({ doctorId: doctor._id, startAt: firstStart }),
+      AvailabilitySlotModel.findOne({ doctorId: doctor._id, startAt: secondStart })
+    ]);
+    expect(firstSlot?.status).toBe('available');
+    expect(secondSlot?.status).toBe('booked');
+  }, 30_000);
+
+  it('offers a cancelled slot to the waitlist and converts it on accept', async () => {
+    const { createAccessToken } = await import('../auth/tokens.js');
+
+    const hospital = await HospitalModel.create({ name: 'Wait Hospital', slug: 'wait-hospital', status: 'active' });
+    const firstPatient = await UserModel.create({
+      email: 'first@example.com',
+      passwordHash: 'hash',
+      name: 'First Patient',
+      role: 'patient'
+    });
+    const secondPatient = await UserModel.create({
+      email: 'second@example.com',
+      passwordHash: 'hash',
+      name: 'Second Patient',
+      role: 'patient'
+    });
+    const doctor = await DoctorModel.create({
+      hospitalId: hospital._id,
+      name: 'Dr Wait',
+      specialty: 'Dermatology',
+      bio: 'Bio',
+      consultationFee: 100,
+      rating: 4.8,
+      active: true
+    });
+    const startAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+    await AvailabilitySlotModel.create({
+      hospitalId: hospital._id,
+      doctorId: doctor._id,
+      startAt,
+      status: 'available',
+      source: 'generated'
+    });
+
+    const firstToken = createAccessToken({ userId: firstPatient._id.toString(), role: 'patient' });
+    const secondToken = createAccessToken({ userId: secondPatient._id.toString(), role: 'patient' });
+    const booked = await request(app)
+      .post('/appointments')
+      .set('Authorization', `Bearer ${firstToken}`)
+      .send({ doctorId: doctor._id.toString(), slotStartAt: startAt.toISOString(), reason: 'First' });
+
+    const joined = await request(app)
+      .post('/appointments/waitlist')
+      .set('Authorization', `Bearer ${secondToken}`)
+      .send({ doctorId: doctor._id.toString(), reason: 'Need a slot' });
+    expect(joined.status).toBe(200);
+
+    const duplicate = await request(app)
+      .post('/appointments/waitlist')
+      .set('Authorization', `Bearer ${secondToken}`)
+      .send({ doctorId: doctor._id.toString(), reason: 'Need a slot' });
+    expect(duplicate.status).toBe(409);
+
+    await request(app)
+      .post(`/appointments/${booked.body.data.id}/cancel`)
+      .set('Authorization', `Bearer ${firstToken}`)
+      .send()
+      .expect(200);
+
+    const offered = await WaitlistEntryModel.findOne({ patientUserId: secondPatient._id });
+    expect(offered?.status).toBe('offered');
+    expect(offered?.offeredSlotStartAt?.toISOString()).toBe(startAt.toISOString());
+
+    const accepted = await request(app)
+      .post(`/appointments/waitlist/${offered!._id.toString()}/accept`)
+      .set('Authorization', `Bearer ${secondToken}`)
+      .send();
+    expect(accepted.status).toBe(200);
+    expect(accepted.body.data.slotStartAt).toBe(startAt.toISOString());
+
+    const converted = await WaitlistEntryModel.findById(offered!._id);
+    expect(converted?.status).toBe('converted');
+    expect(converted?.appointmentId?.toString()).toBe(accepted.body.data.id);
+  }, 30_000);
+
+  it('retries an outbox message before marking it sent', async () => {
+    const message = await enqueueOutbox({
+      channel: 'email',
+      recipient: 'retry@example.com',
+      subject: 'Retry check',
+      body: 'Body',
+      dedupeKey: 'outbox-retry-check'
+    });
+    expect(message).not.toBeNull();
+
+    const duplicate = await enqueueOutbox({
+      channel: 'email',
+      recipient: 'retry@example.com',
+      subject: 'Retry check',
+      body: 'Body',
+      dedupeKey: 'outbox-retry-check'
+    });
+    expect(duplicate).toBeNull();
+
+    let calls = 0;
+    const sender = async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('provider down');
+    };
+
+    const first = await processOutboxBatch({ sender });
+    expect(first.retried).toBe(1);
+    let stored = await OutboxMessageModel.findOne({ dedupeKey: 'outbox-retry-check' });
+    expect(stored?.status).toBe('pending');
+    expect(stored?.attempts).toBe(1);
+
+    const second = await processOutboxBatch({
+      sender,
+      now: new Date(Date.now() + 60_000)
+    });
+    expect(second.sent).toBe(1);
+    stored = await OutboxMessageModel.findOne({ dedupeKey: 'outbox-retry-check' });
+    expect(stored?.status).toBe('sent');
+    expect(stored?.sentAt).toBeTruthy();
+  });

@@ -11,9 +11,16 @@ export const BookingPage: FC = () => {
   const { doctorId } = useParams<{ doctorId: string }>();
   const [searchParams] = useSearchParams();
   const requestedSlot = searchParams.get('slot');
+  const rescheduleId = searchParams.get('reschedule');
   const navigate = useNavigate();
   const location = useLocation();
-  const { getDoctorById, getDoctorAvailability, bookAppointment } = useAppointments();
+  const {
+    getDoctorById,
+    getDoctorAvailability,
+    bookAppointment,
+    rescheduleAppointment,
+    joinWaitlist
+  } = useAppointments();
   const { user } = useAuth();
 
   const [doctor, setDoctor] = useState<Doctor | null>(null);
@@ -167,7 +174,9 @@ export const BookingPage: FC = () => {
       return;
     }
     setIsBooking(true);
-    const ok = await bookAppointment({ doctorId: doctor.id, slotStartAt: selectedSlotStartAt, reason: reason.trim() });
+    const ok = rescheduleId
+      ? await rescheduleAppointment(rescheduleId, selectedSlotStartAt)
+      : await bookAppointment({ doctorId: doctor.id, slotStartAt: selectedSlotStartAt, reason: reason.trim() });
     setIsBooking(false);
     if (ok) {
       setConfirmedAt(selectedSlotStartAt);
@@ -184,7 +193,23 @@ export const BookingPage: FC = () => {
     }
   };
 
-  const closeDialog = () => setConfirmedAt(null);
+  const closeDialog = () => {
+    setConfirmedAt(null);
+    if (rescheduleId) navigate('/dashboard');
+  };
+
+  const handleJoinWaitlist = async () => {
+    if (!reason.trim()) {
+      toast.error('Add a short reason so the clinic knows what you need');
+      return;
+    }
+    const ok = await joinWaitlist({ doctorId: doctor.id, reason: reason.trim() });
+    if (ok) {
+      toast.success('You are on the waitlist. We will hold the next matching slot for you.');
+    } else {
+      toast.error('Could not join this waitlist. You may already be on it.');
+    }
+  };
 
   return (
     <div className="bg-canvas">
@@ -239,12 +264,18 @@ export const BookingPage: FC = () => {
           </div>
 
           <div className="lg:col-span-7 lg:col-start-6">
-            <p className="eyebrow">Booking / step 1 of 2</p>
+            <p className="eyebrow">{rescheduleId ? 'Reschedule / choose a new time' : 'Booking / step 1 of 2'}</p>
             <h2 className="mt-4 max-w-[14ch] font-serif text-[clamp(2.8rem,5vw,5rem)] leading-[0.92] tracking-[-0.04em] text-ink">
-              Choose the <span className="italic text-coral">time.</span>
+              {rescheduleId ? (
+                <>Move the <span className="italic text-coral">visit.</span></>
+              ) : (
+                <>Choose the <span className="italic text-coral">time.</span></>
+              )}
             </h2>
             <p className="mt-4 max-w-lg text-base leading-relaxed text-muted">
-              Availability below comes from the hospital schedule. The slot is yours once you confirm.
+              {rescheduleId
+                ? 'Pick a new open slot. The old time is released only after the move succeeds.'
+                : 'Availability below comes from the hospital schedule. The slot is yours once you confirm.'}
             </p>
 
             <div className="mt-9 border border-line bg-white">
@@ -398,8 +429,22 @@ export const BookingPage: FC = () => {
                   disabled={!selectedDate || !selectedSlotStartAt || !reason.trim() || isBooking}
                   className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {isBooking ? 'Holding the slot…' : 'Confirm appointment'}
+                  {isBooking
+                    ? 'Holding the slot…'
+                    : rescheduleId
+                      ? 'Move appointment'
+                      : 'Confirm appointment'}
                 </button>
+
+                {!rescheduleId && (
+                  <button
+                    type="button"
+                    onClick={() => void handleJoinWaitlist()}
+                    className="btn btn-outline mt-3 w-full"
+                  >
+                    Join the waitlist for an earlier slot
+                  </button>
+                )}
                 <p className="mt-3 text-center font-mono text-[9px] uppercase tracking-[0.12em] text-muted">
                   One slot can only be claimed once
                 </p>
@@ -420,7 +465,7 @@ export const BookingPage: FC = () => {
             <Check className="h-5 w-5" aria-hidden="true" />
           </span>
           <h2 id="booking-confirmed-title" className="mt-5 font-serif text-3xl leading-tight">
-            Appointment held.
+            {rescheduleId ? 'Appointment moved.' : 'Appointment held.'}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted">
             {doctor.name} · {confirmedAt ? formatDate(confirmedAt.slice(0, 10)) : formatDate(selectedDate)} at{' '}

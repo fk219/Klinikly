@@ -58,3 +58,20 @@ export type Appointment = {
   status: AppointmentStatus;
   createdAt: string;
 };
+
+export type WaitlistStatus = 'waiting' | 'offered' | 'converted' | 'expired' | 'cancelled';
+
+export type WaitlistEntry = {
+  id: string;
+  hospitalId: string;
+  doctorId: string;
+  patientUserId: string;
+  reason: string;
+  preferredFrom: string | null;
+  preferredTo: string | null;
+  status: WaitlistStatus;
+  offeredSlotStartAt: string | null;
+  offerExpiresAt: string | null;
+  appointmentId: string | null;
+  createdAt: string;
+};

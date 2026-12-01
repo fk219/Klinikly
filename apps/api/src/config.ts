@@ -11,7 +11,11 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(16),
   JWT_ACCESS_TTL: z.string().default('15m'),
   JWT_REFRESH_TTL: z.string().default('30d'),
-  CORS_ORIGIN: z.string().optional()
+  CORS_ORIGIN: z.string().optional(),
+  OUTBOX_MODE: z.enum(['log', 'disabled']).default('log'),
+  OUTBOX_INTERVAL_MS: z.coerce.number().int().positive().default(5000),
+  OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  WAITLIST_OFFER_TTL_MINUTES: z.coerce.number().int().positive().default(30)
 });
 
 export const env = envSchema.parse(process.env);

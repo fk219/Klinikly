@@ -1,7 +1,16 @@
 import { useState, useEffect, type ReactNode } from 'react';
-import { Appointment, Doctor, Hospital, DoctorAvailabilityItem } from '../types';
+import { Appointment, Doctor, Hospital, DoctorAvailabilityItem, WaitlistEntry } from '../types';
 import { isApiError } from '@app/shared';
-import { apiMyAppointments, apiBookAppointment, apiCancelAppointment } from '../api/appointments';
+import {
+  apiMyAppointments,
+  apiBookAppointment,
+  apiCancelAppointment,
+  apiRescheduleAppointment,
+  apiJoinWaitlist,
+  apiMyWaitlist,
+  apiAcceptWaitlist,
+  apiLeaveWaitlist
+} from '../api/appointments';
 import { apiGetDoctor, apiGetDoctorAvailability, apiSearchDoctors, apiSearchHospitals } from '../api/search';
 import { useAuth } from './authStore';
 import { AppointmentContext } from './appointmentStore';
@@ -10,6 +19,7 @@ const PAGE_SIZE = 12;
 
 export const AppointmentProvider = ({ children }: { children: ReactNode }) => {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [waitlist, setWaitlist] = useState<WaitlistEntry[]>([]);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [doctorsMeta, setDoctorsMeta] = useState({ page: 1, limit: PAGE_SIZE, total: 0 });
   const [doctorsLoading, setDoctorsLoading] = useState(true);
@@ -26,11 +36,18 @@ export const AppointmentProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!userId) { setAppointments([]); return; }
+    if (!userId) {
+      setAppointments([]);
+      setWaitlist([]);
+      return;
+    }
     const run = async () => {
-      const res = await apiMyAppointments();
-      if (isApiError(res)) return;
-      setAppointments(res.data.items);
+      const [appointmentsRes, waitlistRes] = await Promise.all([
+        apiMyAppointments(),
+        apiMyWaitlist()
+      ]);
+      if (!isApiError(appointmentsRes)) setAppointments(appointmentsRes.data.items);
+      if (!isApiError(waitlistRes)) setWaitlist(waitlistRes.data.items);
     };
     void run();
   }, [userId]);
@@ -73,8 +90,33 @@ export const AppointmentProvider = ({ children }: { children: ReactNode }) => {
     return res.data.items;
   };
 
-  const bookAppointment = async (params: { doctorId: string; slotStartAt: string; reason: string }) => {
-    const res = await apiBookAppointment(params);
+  const refreshWaitlist = async () => {
+    if (!user) return;
+    const res = await apiMyWaitlist();
+    if (isApiError(res)) return;
+    setWaitlist(res.data.items);
+  };
+
+  const bookAppointment = async (params: {
+    doctorId: string;
+    slotStartAt: string;
+    reason: string;
+    idempotencyKey?: string;
+  }) => {
+    const res = await apiBookAppointment({
+      ...params,
+      idempotencyKey:
+        params.idempotencyKey ??
+        (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`)
+    });
+    if (isApiError(res)) return false;
+    await refreshMyAppointments();
+    await refreshWaitlist();
+    return true;
+  };
+
+  const rescheduleAppointment = async (appointmentId: string, slotStartAt: string) => {
+    const res = await apiRescheduleAppointment(appointmentId, slotStartAt);
     if (isApiError(res)) return false;
     await refreshMyAppointments();
     return true;
@@ -84,12 +126,36 @@ export const AppointmentProvider = ({ children }: { children: ReactNode }) => {
     const res = await apiCancelAppointment(appointmentId);
     if (isApiError(res)) return false;
     await refreshMyAppointments();
+    await refreshWaitlist();
+    return true;
+  };
+
+  const joinWaitlist = async (params: { doctorId: string; reason: string }) => {
+    const res = await apiJoinWaitlist(params);
+    if (isApiError(res)) return false;
+    await refreshWaitlist();
+    return true;
+  };
+
+  const acceptWaitlistOffer = async (entryId: string) => {
+    const res = await apiAcceptWaitlist(entryId);
+    if (isApiError(res)) return false;
+    await refreshWaitlist();
+    await refreshMyAppointments();
+    return true;
+  };
+
+  const leaveWaitlist = async (entryId: string) => {
+    const res = await apiLeaveWaitlist(entryId);
+    if (isApiError(res)) return false;
+    await refreshWaitlist();
     return true;
   };
 
   return (
     <AppointmentContext.Provider value={{
       appointments,
+      waitlist,
       doctors,
       doctorsMeta,
       doctorsLoading,
@@ -97,8 +163,13 @@ export const AppointmentProvider = ({ children }: { children: ReactNode }) => {
       refreshDoctors,
       refreshHospitals,
       refreshMyAppointments,
+      refreshWaitlist,
       bookAppointment,
+      rescheduleAppointment,
       cancelAppointment,
+      joinWaitlist,
+      acceptWaitlistOffer,
+      leaveWaitlist,
       getDoctorById,
       getDoctorAvailability
     }}>

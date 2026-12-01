@@ -33,8 +33,11 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 - Sort the current directory page by experience, fee, or name.
 - Doctor profile with a 14-day availability calendar and a direct booking path from each open slot.
 - Book from the profile, the directory, or the home page's **Next available** module, which reads a seven-day window of the same generated availability.
-- Patient dashboard with upcoming and past appointments, appointment history, and a two-step inline cancel confirmation.
-- Cancellation releases the slot back to the hospital schedule.
+- Patient dashboard with upcoming and past appointments, appointment history, a two-step inline cancel confirmation, and reschedule links.
+- Booking sends an idempotency key; a repeated request returns the original appointment instead of claiming a second slot.
+- Reschedule reserves the new slot, moves the appointment, then releases the old slot. A failed move releases the new reservation.
+- Join a doctor's waitlist. When a matching appointment is cancelled, the earliest waiting patient gets a time-limited offer, a notification is queued in the outbox, and the offer can be accepted into a real booking.
+- Cancellation releases the slot back to the hospital schedule and can trigger a waitlist offer.
 
 **Hospital portal**
 
@@ -52,7 +55,9 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 - Atomic booking, enforced by a conditional update and a unique appointment index.
 - Refresh-token rotation: tokens are random, stored as SHA-256 hashes, revoked atomically on refresh, and rejected on reuse.
 - Rate limiting on login and registration: 20 requests per 15 minutes per IP.
-- Append-only audit trail for booking, cancellation, and completion, scoped per hospital and exposed at `GET /admin/audit`.
+- Append-only audit trail for booking, cancellation, completion, reschedule, and waitlist actions, scoped per hospital and exposed at `GET /admin/audit`.
+- Transactional outbox for booking, cancellation, reschedule, and waitlist-offer messages. The demo adapter logs deliveries; retries use exponential backoff and stop at `OUTBOX_MAX_ATTEMPTS`.
+- Coverage gate on the API: 76% lines, 89% functions, 50% branches.
 - Readiness probe at `/health/ready` checks MongoDB latency and returns `503` when the database is unavailable.
 - Structured request logs with request id, method, path, status, and duration.
 - Seed data for two hospitals, four doctors, two hospital administrators, one demo patient, weekly rules, and 30 days of slots.
@@ -61,6 +66,10 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 **What the demo proves**
 
 - **Atomic booking.** 100 concurrent requests for the same slot produce exactly one appointment, one `200`, and ninety-nine `409`s. Covered by an API test.
+- **Idempotent booking.** Two concurrent requests with the same idempotency key return the same appointment id, one appointment row, and one outbox message. Covered by an API test.
+- **Reschedule.** The new slot is booked, the old slot is released, and the appointment time moves. A booked target returns `409`. Covered by an API test.
+- **Waitlist conversion.** A cancellation offers the slot to the waiting patient, queues a notification, and accepting the offer creates exactly one scheduled appointment. Covered by an API test.
+- **Outbox retry.** A failing delivery stays pending, increments attempts, backs off, and succeeds on the next batch. Covered by a unit/integration test.
 - **Tenant isolation.** A City Care administrator sees the two City Care doctors; a Green Valley administrator sees the two Green Valley doctors. The admin tests also confirm reads and writes stay inside the authenticated hospital.
 - **Refresh-token rotation.** A refresh token can be used once; reuse produces a `401`. Covered by an API test.
 - **Real availability.** Slots are generated from weekly rules, claimed at booking, released on cancellation, and filtered against the current time. Covered by API tests for the public availability response and the booking endpoint.
@@ -298,7 +307,8 @@ npm run test:e2e
 npm run test:load
 ```
 
-- **API:** 14 Vitest tests across auth, doctor and hospital search, availability, booking, cancellation, admin appointment actions, tenant isolation, audit visibility, and readiness. The booking test fires 100 concurrent requests at one slot and expects exactly one appointment.
+- **API:** 18 Vitest tests across auth, doctor and hospital search, availability, booking, idempotency, reschedule, waitlist conversion, cancellation, admin appointment actions, tenant isolation, audit visibility, outbox retry, and readiness. The booking test fires 100 concurrent requests at one slot and expects exactly one appointment.
+- **Coverage:** `npm --workspace apps/api run test:coverage` enforces 70% lines, 75% functions, 48% branches, and 70% statements.
 - **Web:** 2 Vitest tests for the API client's refresh-and-retry behaviour and its use of `fetch`.
 - **Browser E2E:** Playwright boots an in-memory MongoDB, seeds the real API, starts the patient app, signs in with the demo patient, and books a real slot. CI runs it as a separate **Browser E2E** job.
 - **Load:** `npm run test:load` reports p50/p95/p99 for a read endpoint. Local seeded result: **486 req/s, p95 58 ms, 0 errors**; production smoke and caveats are in [docs/performance.md](docs/performance.md).
@@ -341,6 +351,10 @@ npm run test:load
 - **CORS defaults open.** If `CORS_ORIGIN` is unset, the API reflects any origin. Set it in every deployed environment.
 - **Rate limit.** Login and registration share a 20-requests-per-15-minutes limit per IP.
 - **No payments.** Consultation fees are display data. Booking creates a scheduling record, not a payment.
+- **The outbox delivers to a log.** `OUTBOX_MODE=log` is the demo adapter; no email or SMS provider is wired. The message contract, retry/backoff, attempts, and dedupe key are real.
+- **Waitlist offers expire.** `WAITLIST_OFFER_TTL_MINUTES` defaults to 30; an expired offer must be re-queued by the next cancellation.
+- **Reschedule is not a single MongoDB transaction.** It reserves the new slot, updates the appointment with an optimistic guard, then releases the old slot. A failure releases the new reservation; the code is written to avoid a double-booked slot, but a multi-document transaction would be the stronger production boundary.
+- **One waitlist entry per doctor.** The active-entry unique index is partial; leaving or converting the entry allows a new one.
 - **Render cold starts.** The API runs on Render's free plan, so the first request after idle can be slow.
 - **Demo data only.** Do not enter real patient or medical information.
 

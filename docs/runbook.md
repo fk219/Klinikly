@@ -27,10 +27,11 @@ npm run dev:admin  # http://localhost:5174
 npm run lint
 npm run typecheck
 npm test
+npm --workspace apps/api run test:coverage
 npm run build
 ```
 
-The API tests use `mongodb-memory-server`; no local MongoDB is required.
+The API tests use `mongodb-memory-server`; no local MongoDB is required. The coverage gate is 70% lines, 75% functions, 48% branches, 70% statements.
 
 ## Health and readiness
 
@@ -58,7 +59,13 @@ MONGODB_URI=...
 JWT_ACCESS_SECRET=...
 JWT_REFRESH_SECRET=...
 CORS_ORIGIN=https://klinikly.furqankhan.dev,https://klinikly-admin.furqankhan.dev
+OUTBOX_MODE=log
+OUTBOX_INTERVAL_MS=5000
+OUTBOX_MAX_ATTEMPTS=5
+WAITLIST_OFFER_TTL_MINUTES=30
 ```
+
+The outbox worker starts with the API. `OUTBOX_MODE=log` records deliveries in stdout; it does not send email or SMS. The outbox message, retry, and dedupe records are real.
 
 ## Rollback
 
@@ -74,11 +81,17 @@ curl https://klinikly-api.onrender.com/health
 curl https://klinikly-api.onrender.com/health/ready
 ```
 
-Then open the patient app, sign in with the demo account, book one future slot, and confirm it appears in the dashboard.
+Then open the patient app, sign in with the demo account, book one future slot, and confirm it appears in the dashboard. For the new paths:
+
+1. Re-send the same booking body with the same `idempotencyKey`; the response returns the original appointment id.
+2. From the dashboard, use **Reschedule** and choose another open slot; the old slot returns to availability.
+3. Join a doctor's waitlist, cancel another patient's matching appointment, then accept the offered slot from the dashboard.
+
+Inspect outbox state in MongoDB (`outboxmessages`) or the API stdout for `outbox.delivery` lines. There is no admin outbox UI yet.
 
 ## Known limits
 
 - Render free tier cold starts can take 30–60 seconds.
-- No background email/SMS worker yet; audit is the operational record.
+- The background outbox worker runs, but its demo adapter logs instead of delivering email/SMS.
 - No real payment or insurance integration.
 - Audit writes are best-effort and logged on failure rather than blocking a confirmed booking.

@@ -2,11 +2,23 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
-    env: {
-      MONGOMS_STARTUP_TIMEOUT: '120000',
-    },
-    hookTimeout: 120000,
-    testTimeout: 30000,
-    fileParallelism: false,
-  },
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'json-summary'],
+      include: ['src/**/*.ts'],
+      exclude: [
+        'src/**/*.test.ts',
+        'src/**/*.d.ts',
+        'src/seed/**',
+        'src/server.ts',
+        'src/db/client.ts'
+      ],
+      thresholds: {
+        lines: 70,
+        functions: 75,
+        branches: 48,
+        statements: 70
+      }
+    }
+  }
 });

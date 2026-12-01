@@ -170,6 +170,92 @@ paths:
           description: Not found for this patient
         "409":
           description: Not cancellable
+  /appointments/{appointmentId}/reschedule:
+    post:
+      tags: [Patient]
+      summary: Move a scheduled appointment to another open slot
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slotStartAt]
+              properties:
+                slotStartAt: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Appointment moved and the old slot released
+        "400":
+          description: Past or unchanged slot
+        "404":
+          description: Not found for this patient
+        "409":
+          description: New slot unavailable or appointment changed
+  /appointments/waitlist:
+    post:
+      tags: [Patient]
+      summary: Join a doctor's waitlist
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [doctorId, reason]
+              properties:
+                doctorId: { type: string }
+                reason: { type: string, minLength: 1, maxLength: 500 }
+                preferredFrom: { type: string, format: date-time }
+                preferredTo: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Waitlist entry
+        "409":
+          description: Already on the active waitlist
+  /appointments/waitlist/{entryId}/accept:
+    post:
+      tags: [Patient]
+      summary: Accept an offered waitlist slot
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Appointment created
+        "409":
+          description: Offer expired or slot unavailable
+  /appointments/waitlist/{entryId}/leave:
+    post:
+      tags: [Patient]
+      summary: Leave a waitlist
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: entryId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Left the waitlist
+  /me/waitlist:
+    get:
+      tags: [Patient]
+      summary: Current patient's waitlist entries
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: Waitlist history
   /me:
     get:
       tags: [Patient]
@@ -360,6 +446,11 @@ components:
         doctorId: { type: string }
         slotStartAt: { type: string, format: date-time }
         reason: { type: string, minLength: 1, maxLength: 500 }
+        idempotencyKey:
+          type: string
+          minLength: 8
+          maxLength: 128
+          description: Reusing the key returns the original appointment instead of booking twice.
     Error:
       type: object
       properties:

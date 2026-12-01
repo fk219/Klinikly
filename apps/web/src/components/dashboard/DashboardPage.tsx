@@ -36,7 +36,15 @@ const StatusLabel: FC<{ status: Appointment['status'] }> = ({ status }) => (
 export const DashboardPage: FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { appointments, getDoctorById, cancelAppointment, refreshMyAppointments } = useAppointments();
+  const {
+    appointments,
+    waitlist,
+    getDoctorById,
+    cancelAppointment,
+    refreshMyAppointments,
+    acceptWaitlistOffer,
+    leaveWaitlist
+  } = useAppointments();
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
   const [doctorMap, setDoctorMap] = useState<Record<string, Doctor | 'loading' | 'error'>>({});
   const [pendingCancelId, setPendingCancelId] = useState<string | null>(null);
@@ -50,7 +58,12 @@ export const DashboardPage: FC = () => {
 
   useEffect(() => {
     const run = async () => {
-      const ids = Array.from(new Set(appointments.map((appointment) => appointment.doctorId)));
+      const ids = Array.from(
+        new Set([
+          ...appointments.map((appointment) => appointment.doctorId),
+          ...waitlist.map((entry) => entry.doctorId)
+        ])
+      );
       const missing = ids.filter((id) => !doctorMap[id]);
       if (!missing.length) return;
 
@@ -68,7 +81,7 @@ export const DashboardPage: FC = () => {
       });
     };
     void run();
-  }, [appointments, getDoctorById]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [appointments, waitlist, getDoctorById]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const now = useMemo(() => new Date(), []);
 
@@ -106,6 +119,22 @@ export const DashboardPage: FC = () => {
 
   const visibleAppointments = activeTab === 'upcoming' ? upcomingAppointments : pastAppointments;
   const uniqueDoctors = new Set(appointments.map((appointment) => appointment.doctorId)).size;
+
+  const activeWaitlist = waitlist.filter((entry) =>
+    ['waiting', 'offered'].includes(entry.status)
+  );
+
+  const handleAcceptOffer = async (entryId: string) => {
+    const ok = await acceptWaitlistOffer(entryId);
+    if (ok) toast.success('The offered slot is yours.');
+    else toast.error('That offer is no longer available.');
+  };
+
+  const handleLeaveWaitlist = async (entryId: string) => {
+    const ok = await leaveWaitlist(entryId);
+    if (ok) toast.success('You left the waitlist.');
+    else toast.error('Could not leave the waitlist.');
+  };
 
   const handleCancelAppointment = async (appointmentId: string) => {
     setCancellingId(appointmentId);
@@ -214,13 +243,22 @@ export const DashboardPage: FC = () => {
         <div className="flex items-center justify-between gap-4 sm:flex-col sm:items-end">
           <StatusLabel status={appointment.status} />
           {isUpcoming && pendingCancelId !== appointment.id && (
-            <button
-              type="button"
-              onClick={() => setPendingCancelId(appointment.id)}
-              className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-coral"
-            >
-              Cancel
-            </button>
+            <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+              <button
+                type="button"
+                onClick={() => navigate(`/doctors/${doctor.id}?reschedule=${appointment.id}`)}
+                className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-pine"
+              >
+                Reschedule
+              </button>
+              <button
+                type="button"
+                onClick={() => setPendingCancelId(appointment.id)}
+                className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-coral"
+              >
+                Cancel
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -292,6 +330,52 @@ export const DashboardPage: FC = () => {
           </aside>
 
           <div className="lg:col-span-8 lg:col-start-5">
+            {activeWaitlist.length > 0 && (
+              <section className="mb-8 border border-line bg-white p-5" aria-labelledby="waitlist-title">
+                <p className="eyebrow">Waitlist</p>
+                <h2 id="waitlist-title" className="mt-2 font-serif text-2xl text-ink">
+                  Slots held for you.
+                </h2>
+                <div className="mt-4 space-y-3">
+                  {activeWaitlist.map((entry) => {
+                    const doctor = doctorMap[entry.doctorId];
+                    const doctorName = doctor && doctor !== 'loading' && doctor !== 'error' ? doctor.name : 'Your doctor';
+                    const isOffered = entry.status === 'offered' && entry.offeredSlotStartAt;
+                    return (
+                      <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                        <div>
+                          <p className="text-sm text-ink">{doctorName}</p>
+                          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                            {isOffered
+                              ? `Offered ${formatDateParts(entry.offeredSlotStartAt!).full} at ${formatDateParts(entry.offeredSlotStartAt!).time}`
+                              : `Waiting · ${entry.reason}`}
+                          </p>
+                        </div>
+                        <div className="flex gap-3">
+                          {isOffered ? (
+                            <button
+                              type="button"
+                              onClick={() => void handleAcceptOffer(entry.id)}
+                              className="font-mono text-[9px] uppercase tracking-[0.14em] text-pine hover:text-ink"
+                            >
+                              Accept slot
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => void handleLeaveWaitlist(entry.id)}
+                            className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted hover:text-coral"
+                          >
+                            Leave
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
             <div className="flex items-end justify-between gap-4 border-b border-line">
               <div className="flex gap-6">
                 {(['upcoming', 'past'] as const).map((tab) => {

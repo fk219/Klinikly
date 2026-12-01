@@ -3,7 +3,11 @@ import mongoose, { Schema } from 'mongoose';
 export type AuditAction =
   | 'appointment.booked'
   | 'appointment.cancelled'
-  | 'appointment.completed';
+  | 'appointment.completed'
+  | 'appointment.rescheduled'
+  | 'waitlist.joined'
+  | 'waitlist.offered'
+  | 'waitlist.accepted';
 
 export type AuditLogDoc = {
   _id: mongoose.Types.ObjectId;
@@ -26,7 +30,15 @@ const auditLogSchema = new Schema<AuditLogDoc>(
     action: {
       type: String,
       required: true,
-      enum: ['appointment.booked', 'appointment.cancelled', 'appointment.completed']
+      enum: [
+        'appointment.booked',
+        'appointment.cancelled',
+        'appointment.completed',
+        'appointment.rescheduled',
+        'waitlist.joined',
+        'waitlist.offered',
+        'waitlist.accepted'
+      ]
     },
     entityType: { type: String, required: true, default: 'appointment' },
     entityId: { type: Schema.Types.ObjectId, required: true, index: true },
