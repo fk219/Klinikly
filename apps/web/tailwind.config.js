@@ -10,7 +10,7 @@ export default {
         pine: '#1F4D43',
         sage: '#DCE5DD',
         coral: '#C26A4A',
-        muted: 'rgba(16,32,28,0.62)',
+        muted: 'rgba(16,32,28,0.68)',
         line: 'rgba(16,32,28,0.14)',
       },
       fontFamily: {

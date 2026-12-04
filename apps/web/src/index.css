@@ -9,7 +9,7 @@
   --pine: #1f4d43;
   --sage: #dce5dd;
   --coral: #c26a4a;
-  --muted: rgba(16, 32, 28, 0.62);
+  --muted: rgba(16, 32, 28, 0.68);
   --line: rgba(16, 32, 28, 0.14);
   --surface: #ffffff;
   --surface-soft: #f8faf7;
@@ -229,7 +229,7 @@ html[data-theme="dark"] {
   --pine: #8fc7b4;
   --sage: #1b2b24;
   --coral: #e08a68;
-  --muted: rgba(233, 241, 236, 0.64);
+  --muted: rgba(233, 241, 236, 0.7);
   --line: rgba(233, 241, 236, 0.16);
   --surface: #121d19;
   --surface-soft: #16231e;
@@ -490,7 +490,7 @@ html[data-theme="dark"] ::selection {
   padding: 0.9rem 1rem;
   background: var(--stone);
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 0.52rem;
+  font-size: 0.58rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -512,7 +512,7 @@ html[data-theme="dark"] ::selection {
 
 .clinic-board-date span {
   font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-size: 0.52rem;
+  font-size: 0.56rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -593,7 +593,7 @@ html[data-theme="dark"] ::selection {
   text-overflow: ellipsis;
   white-space: nowrap;
   margin-top: 0.2rem;
-  font-size: 0.6rem;
+  font-size: 0.64rem;
   line-height: 1.3;
   color: var(--muted);
 }
