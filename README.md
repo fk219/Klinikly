@@ -353,7 +353,7 @@ npm run test:load
 - **CORS defaults open.** If `CORS_ORIGIN` is unset, the API reflects any origin. Set it in every deployed environment.
 - **Rate limit.** Login and registration share a 20-requests-per-15-minutes limit per IP.
 - **No payments.** Consultation fees are display data. Booking creates a scheduling record, not a payment.
-- **Email uses Resend; SMS still uses the log adapter.** `OUTBOX_MODE=resend` sends email through Resend from `no-reply@furqankhan.dev`. SMS has no provider wired and is kept as a log entry. The message contract, retry/backoff, attempts, and dedupe key are real.
+- **Email uses Resend; SMS uses a signed webhook or the log adapter.** `OUTBOX_MODE=resend` sends email through Resend from `no-reply@furqankhan.dev`. Set `SMS_MODE=webhook` and `SMS_WEBHOOK_URL` to POST `{ to, body, dedupeKey }` to an SMS gateway; without a webhook it stays a log entry. The message contract, retry/backoff, attempts, and dedupe key are real.
 - **Waitlist offers expire.** `WAITLIST_OFFER_TTL_MINUTES` defaults to 30; an expired offer must be re-queued by the next cancellation.
 - **Reschedule is not a single MongoDB transaction.** It reserves the new slot, updates the appointment with an optimistic guard, then releases the old slot. A failure releases the new reservation; the code is written to avoid a double-booked slot, but a multi-document transaction would be the stronger production boundary.
 - **One waitlist entry per doctor.** The active-entry unique index is partial; leaving or converting the entry allows a new one.

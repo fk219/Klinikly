@@ -69,8 +69,54 @@ export const resendOutboxSender: OutboxSender = async (message) => {
   await resendEmail(message);
 };
 
-export const defaultOutboxSender: OutboxSender =
-  env.OUTBOX_MODE === 'resend' ? resendOutboxSender : logOutboxSender;
+const sendSmsWebhook = async (message: OutboxMessageDoc) => {
+  if (message.channel !== 'sms') {
+    throw new Error('SMS webhook sender received a non-SMS message');
+  }
+  if (!env.SMS_WEBHOOK_URL) {
+    throw new Error('SMS_WEBHOOK_URL is not configured for SMS delivery');
+  }
+
+  const response = await fetch(env.SMS_WEBHOOK_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(env.SMS_WEBHOOK_TOKEN
+        ? { Authorization: `Bearer ${env.SMS_WEBHOOK_TOKEN}` }
+        : {})
+    },
+    body: JSON.stringify({
+      to: message.recipient,
+      body: message.body,
+      dedupeKey: message.dedupeKey
+    })
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(`SMS webhook failed (${response.status}): ${detail.slice(0, 200)}`);
+  }
+};
+
+export const smsWebhookSender: OutboxSender = async (message) => {
+  await sendSmsWebhook(message);
+};
+
+const configuredSender: OutboxSender = async (message) => {
+  if (message.channel === 'sms' && env.SMS_MODE === 'webhook') {
+    await sendSmsWebhook(message);
+    return;
+  }
+
+  if (message.channel === 'email' && env.OUTBOX_MODE === 'resend') {
+    await resendEmail(message);
+    return;
+  }
+
+  await logOutboxSender(message);
+};
+
+export const defaultOutboxSender: OutboxSender = configuredSender;
 
 export const enqueueOutbox = async (input: OutboxInput): Promise<OutboxMessageDoc | null> => {
   try {

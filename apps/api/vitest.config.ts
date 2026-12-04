@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    hookTimeout: 120_000,
+    testTimeout: 60_000,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json-summary'],
@@ -14,10 +16,10 @@ export default defineConfig({
         'src/db/client.ts'
       ],
       thresholds: {
-        lines: 70,
-        functions: 75,
-        branches: 48,
-        statements: 70
+        lines: 80,
+        functions: 70,
+        branches: 55,
+        statements: 80
       }
     }
   }

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import type { Express } from 'express';
 import { HospitalModel } from '../db/models/Hospital.js';
 import { UserModel } from '../db/models/User.js';
@@ -12,11 +12,11 @@ import { WaitlistEntryModel } from '../db/models/WaitlistEntry.js';
 import { OutboxMessageModel } from '../db/models/OutboxMessage.js';
 import { enqueueOutbox, processOutboxBatch } from '../outbox/outbox.service.js';
 
-let mongo: MongoMemoryServer;
+let mongo: MongoMemoryReplSet;
 let app: Express;
 
 beforeAll(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   const uri = mongo.getUri();
 
   process.env.MONGODB_URI = uri;
@@ -329,6 +329,70 @@ describe('appointments', () => {
     expect(firstSlot?.status).toBe('available');
     expect(secondSlot?.status).toBe('booked');
   }, 30_000);
+
+  it('keeps a reschedule atomic when two moves race', async () => {
+    const { createAccessToken } = await import('../auth/tokens.js');
+
+    const hospital = await HospitalModel.create({ name: 'Race Hospital', slug: 'race-hospital', status: 'active' });
+    const patient = await UserModel.create({
+      email: 'race@example.com',
+      passwordHash: 'hash',
+      name: 'Race Patient',
+      role: 'patient'
+    });
+    const doctor = await DoctorModel.create({
+      hospitalId: hospital._id,
+      name: 'Dr Race',
+      specialty: 'Cardiology',
+      bio: 'Bio',
+      consultationFee: 100,
+      rating: 4.9,
+      active: true
+    });
+    const firstStart = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const leftStart = new Date(Date.now() + 48 * 60 * 60 * 1000);
+    const rightStart = new Date(Date.now() + 72 * 60 * 60 * 1000);
+    await AvailabilitySlotModel.create([
+      { hospitalId: hospital._id, doctorId: doctor._id, startAt: firstStart, status: 'available', source: 'generated' },
+      { hospitalId: hospital._id, doctorId: doctor._id, startAt: leftStart, status: 'available', source: 'generated' },
+      { hospitalId: hospital._id, doctorId: doctor._id, startAt: rightStart, status: 'available', source: 'generated' }
+    ]);
+
+    const token = createAccessToken({ userId: patient._id.toString(), role: 'patient' });
+    const booked = await request(app)
+      .post('/appointments')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ doctorId: doctor._id.toString(), slotStartAt: firstStart.toISOString(), reason: 'Race' });
+    const appointmentId = booked.body.data.id as string;
+
+    const moves = await Promise.all([
+      request(app)
+        .post(`/appointments/${appointmentId}/reschedule`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ slotStartAt: leftStart.toISOString() }),
+      request(app)
+        .post(`/appointments/${appointmentId}/reschedule`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ slotStartAt: rightStart.toISOString() })
+    ]);
+
+    expect(moves.every((move) => move.status === 200 || move.status === 409)).toBe(true);
+    expect(moves.some((move) => move.status === 200)).toBe(true);
+
+    const appointment = await AppointmentModel.findById(appointmentId);
+    const movedTo = appointment?.slotStartAt.toISOString();
+    expect([leftStart.toISOString(), rightStart.toISOString()]).toContain(movedTo);
+
+    const slots = await AvailabilitySlotModel.find({
+      doctorId: doctor._id,
+      startAt: { $in: [firstStart, leftStart, rightStart] }
+    });
+    const byStart = new Map(slots.map((slot) => [slot.startAt.toISOString(), slot.status]));
+    expect(byStart.get(firstStart.toISOString())).toBe('available');
+    expect(byStart.get(movedTo!)).toBe('booked');
+    const other = movedTo === leftStart.toISOString() ? rightStart : leftStart;
+    expect(byStart.get(other.toISOString())).toBe('available');
+  }, 40_000);
 
   it('offers a cancelled slot to the waitlist and converts it on accept', async () => {
     const { createAccessToken } = await import('../auth/tokens.js');

@@ -8,6 +8,7 @@ import { AvailabilitySlotModel } from '../db/models/AvailabilitySlot.js';
 import { DoctorModel } from '../db/models/Doctor.js';
 import { UserModel } from '../db/models/User.js';
 import { WaitlistEntryModel } from '../db/models/WaitlistEntry.js';
+import { withTransaction } from '../db/transactions.js';
 import { badRequest, conflict, notFound } from '../http/errors.js';
 import { requireAuth, requireRole } from '../http/middleware/auth.js';
 import {
@@ -369,63 +370,82 @@ appointmentsRouter.post('/:appointmentId/reschedule', async (req, res, next) => 
 
     if (!mongoose.isValidObjectId(appointmentId)) return next(notFound());
 
-    const appointment = await AppointmentModel.findOne({
-      _id: appointmentId,
-      patientUserId: new mongoose.Types.ObjectId(req.auth!.userId)
-    });
-    if (!appointment) return next(notFound());
-    if (appointment.status !== 'scheduled') {
-      return next(conflict('Only a scheduled appointment can be rescheduled'));
-    }
-
     const nextStartAt = new Date(input.slotStartAt);
     if (nextStartAt.getTime() <= Date.now()) {
       return next(badRequest('New slot time has already passed'));
     }
-    if (nextStartAt.getTime() === appointment.slotStartAt.getTime()) {
-      return next(badRequest('Choose a different slot'));
-    }
 
-    const doctor = await DoctorModel.findOne({
-      _id: appointment.doctorId,
-      active: true
-    });
-    if (!doctor) return next(conflict('Doctor is no longer available'));
+    const { updated, previousStartAt } = await withTransaction(async (session) => {
+      const appointmentQuery = AppointmentModel.findOne({
+        _id: appointmentId,
+        patientUserId: new mongoose.Types.ObjectId(req.auth!.userId)
+      });
+      if (session) appointmentQuery.session(session);
+      const appointment = await appointmentQuery;
 
-    const nextSlot = await AvailabilitySlotModel.findOneAndUpdate(
-      { doctorId: appointment.doctorId, startAt: nextStartAt, status: 'available' },
-      { $set: { status: 'booked', source: 'override' } },
-      { new: true }
-    );
-    if (!nextSlot) return next(conflict('New slot is not available'));
+      if (!appointment) throw notFound();
+      if (appointment.status !== 'scheduled') {
+        throw conflict('Only a scheduled appointment can be rescheduled');
+      }
+      if (nextStartAt.getTime() === appointment.slotStartAt.getTime()) {
+        throw badRequest('Choose a different slot');
+      }
 
-    const previousStartAt = appointment.slotStartAt;
-    const updated = await AppointmentModel.findOneAndUpdate(
-      {
-        _id: appointment._id,
-        status: 'scheduled',
-        slotStartAt: previousStartAt
-      },
-      { $set: { slotStartAt: nextStartAt } },
-      { new: true }
-    );
+      const doctorQuery = DoctorModel.findOne({
+        _id: appointment.doctorId,
+        active: true
+      });
+      if (session) doctorQuery.session(session);
+      const doctor = await doctorQuery;
+      if (!doctor) throw conflict('Doctor is no longer available');
 
-    if (!updated) {
-      await AvailabilitySlotModel.updateOne(
-        { _id: nextSlot._id },
+      const nextSlotQuery = AvailabilitySlotModel.findOneAndUpdate(
+        { doctorId: appointment.doctorId, startAt: nextStartAt, status: 'available' },
+        { $set: { status: 'booked', source: 'override' } },
+        { new: true }
+      );
+      if (session) nextSlotQuery.session(session);
+      const nextSlot = await nextSlotQuery;
+      if (!nextSlot) throw conflict('New slot is not available');
+
+      const oldStartAt = appointment.slotStartAt;
+      const updateQuery = AppointmentModel.findOneAndUpdate(
+        {
+          _id: appointment._id,
+          status: 'scheduled',
+          slotStartAt: oldStartAt
+        },
+        { $set: { slotStartAt: nextStartAt } },
+        { new: true }
+      );
+      if (session) updateQuery.session(session);
+      const moved = await updateQuery;
+
+      if (!moved) {
+        // Standalone test databases have no transaction to roll back, so undo
+        // the claim explicitly. A replica set aborts the whole session.
+        if (!session) {
+          await AvailabilitySlotModel.updateOne(
+            { _id: nextSlot._id },
+            { $set: { status: 'available', source: 'override' } }
+          );
+        }
+        throw conflict('Appointment changed; refresh and try again');
+      }
+
+      const releaseQuery = AvailabilitySlotModel.updateOne(
+        {
+          doctorId: appointment.doctorId,
+          startAt: oldStartAt,
+          status: 'booked'
+        },
         { $set: { status: 'available', source: 'override' } }
       );
-      return next(conflict('Appointment changed; refresh and try again'));
-    }
+      if (session) releaseQuery.session(session);
+      await releaseQuery;
 
-    await AvailabilitySlotModel.updateOne(
-      {
-        doctorId: appointment.doctorId,
-        startAt: previousStartAt,
-        status: 'booked'
-      },
-      { $set: { status: 'available', source: 'override' } }
-    );
+      return { updated: moved, previousStartAt: oldStartAt };
+    });
 
     await recordAppointmentAudit({
       hospitalId: updated.hospitalId,

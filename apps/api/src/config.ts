@@ -18,6 +18,9 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default('no-reply@furqankhan.dev'),
   EMAIL_REPLY_TO: z.string().optional(),
+  SMS_MODE: z.enum(['log', 'webhook']).default('log'),
+  SMS_WEBHOOK_URL: z.string().url().optional(),
+  SMS_WEBHOOK_TOKEN: z.string().optional(),
   WAITLIST_OFFER_TTL_MINUTES: z.coerce.number().int().positive().default(30)
 });
 
