@@ -47,7 +47,7 @@ A waiting entry is unique per doctor/patient while active. On cancellation, the 
 
 ### Outbox, not an inline email call
 
-Booking, cancellation, reschedule, and waitlist offers enqueue an `OutboxMessage` with a dedupe key. A worker drains due messages, retries with backoff, and records attempts and the last error. The demo adapter logs deliveries; the contract is ready for an email or SMS adapter.
+Booking, cancellation, reschedule, and waitlist offers enqueue an `OutboxMessage` with a dedupe key. A worker drains due messages, retries with backoff, and records attempts and the last error. `OUTBOX_MODE=resend` sends email through Resend; SMS remains a log adapter.
 
 ### Tenant isolation is enforced twice
 
@@ -93,7 +93,7 @@ Cancellation changes the status, releases the slot, writes the audit entry, enqu
 ## What is intentionally not here
 
 - Payments and insurance.
-- Real email/SMS delivery. The outbox stores and retries the message, but the demo adapter only logs it.
+- Real SMS delivery. Email is delivered through Resend; SMS still uses the log adapter.
 - Calendar sync.
 - Multi-region deployment.
 

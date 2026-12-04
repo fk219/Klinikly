@@ -59,13 +59,16 @@ MONGODB_URI=...
 JWT_ACCESS_SECRET=...
 JWT_REFRESH_SECRET=...
 CORS_ORIGIN=https://klinikly.furqankhan.dev,https://klinikly-admin.furqankhan.dev
-OUTBOX_MODE=log
+OUTBOX_MODE=resend
 OUTBOX_INTERVAL_MS=5000
 OUTBOX_MAX_ATTEMPTS=5
+RESEND_API_KEY=...
+EMAIL_FROM=no-reply@furqankhan.dev
+EMAIL_REPLY_TO=furqank219@gmail.com
 WAITLIST_OFFER_TTL_MINUTES=30
 ```
 
-The outbox worker starts with the API. `OUTBOX_MODE=log` records deliveries in stdout; it does not send email or SMS. The outbox message, retry, and dedupe records are real.
+The outbox worker starts with the API. `OUTBOX_MODE=resend` sends email through Resend; SMS remains a log adapter. The outbox message, retry, and dedupe records are real.
 
 ## Rollback
 
@@ -92,6 +95,6 @@ Inspect outbox state in MongoDB (`outboxmessages`) or the API stdout for `outbox
 ## Known limits
 
 - Render free tier cold starts can take 30–60 seconds.
-- The background outbox worker runs, but its demo adapter logs instead of delivering email/SMS.
+- The background outbox worker delivers email through Resend; SMS still logs instead of sending.
 - No real payment or insurance integration.
 - Audit writes are best-effort and logged on failure rather than blocking a confirmed booking.

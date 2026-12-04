@@ -56,7 +56,7 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 - Refresh-token rotation: tokens are random, stored as SHA-256 hashes, revoked atomically on refresh, and rejected on reuse.
 - Rate limiting on login and registration: 20 requests per 15 minutes per IP.
 - Append-only audit trail for booking, cancellation, completion, reschedule, and waitlist actions, scoped per hospital and exposed at `GET /admin/audit`.
-- Transactional outbox for booking, cancellation, reschedule, and waitlist-offer messages. The demo adapter logs deliveries; retries use exponential backoff and stop at `OUTBOX_MAX_ATTEMPTS`.
+- Transactional outbox for booking, cancellation, reschedule, and waitlist-offer messages. `OUTBOX_MODE=resend` sends email through Resend; the log adapter remains the local demo fallback. Retries use exponential backoff and stop at `OUTBOX_MAX_ATTEMPTS`.
 - Coverage gate on the API: 76% lines, 89% functions, 50% branches.
 - Readiness probe at `/health/ready` checks MongoDB latency and returns `503` when the database is unavailable.
 - Structured request logs with request id, method, path, status, and duration.
@@ -323,7 +323,7 @@ npm run test:load
 - Build: `npm ci && npm run build:shared && npm run build:api`
 - Start: `node apps/api/dist/server.js`
 - Health check: `/health`
-- Environment: `NODE_ENV=production`, `NODE_VERSION=22`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_TTL=15m`, `JWT_REFRESH_TTL=30d`, `CORS_ORIGIN`
+- Environment: `NODE_ENV=production`, `NODE_VERSION=22`, `MONGODB_URI`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_TTL=15m`, `JWT_REFRESH_TTL=30d`, `CORS_ORIGIN`, `OUTBOX_MODE=resend`, `RESEND_API_KEY`, `EMAIL_FROM=no-reply@furqankhan.dev`, `EMAIL_REPLY_TO=furqank219@gmail.com`
 
 **Patient web and hospital portal on Vercel**
 
@@ -351,7 +351,7 @@ npm run test:load
 - **CORS defaults open.** If `CORS_ORIGIN` is unset, the API reflects any origin. Set it in every deployed environment.
 - **Rate limit.** Login and registration share a 20-requests-per-15-minutes limit per IP.
 - **No payments.** Consultation fees are display data. Booking creates a scheduling record, not a payment.
-- **The outbox delivers to a log.** `OUTBOX_MODE=log` is the demo adapter; no email or SMS provider is wired. The message contract, retry/backoff, attempts, and dedupe key are real.
+- **Email uses Resend; SMS still uses the log adapter.** `OUTBOX_MODE=resend` sends email through Resend from `no-reply@furqankhan.dev`. SMS has no provider wired and is kept as a log entry. The message contract, retry/backoff, attempts, and dedupe key are real.
 - **Waitlist offers expire.** `WAITLIST_OFFER_TTL_MINUTES` defaults to 30; an expired offer must be re-queued by the next cancellation.
 - **Reschedule is not a single MongoDB transaction.** It reserves the new slot, updates the appointment with an optimistic guard, then releases the old slot. A failure releases the new reservation; the code is written to avoid a double-booked slot, but a multi-document transaction would be the stronger production boundary.
 - **One waitlist entry per doctor.** The active-entry unique index is partial; leaving or converting the entry allows a new one.
