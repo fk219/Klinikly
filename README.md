@@ -59,7 +59,7 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 - Rate limiting on login and registration: 20 requests per 15 minutes per IP.
 - Append-only audit trail for booking, cancellation, completion, reschedule, and waitlist actions, scoped per hospital and exposed at `GET /admin/audit`.
 - Transactional outbox for booking, cancellation, reschedule, and waitlist-offer messages. `OUTBOX_MODE=resend` sends email through Resend; the log adapter remains the local demo fallback. Retries use exponential backoff and stop at `OUTBOX_MAX_ATTEMPTS`.
-- Coverage gate on the API: 76% lines, 89% functions, 50% branches.
+- Coverage gate on the API: 80% lines, 70% functions, 55% branches, and 80% statements; the current suite measures 84.89% lines, 88.67% functions, and 58.89% branches.
 - Readiness probe at `/health/ready` checks MongoDB latency and returns `503` when the database is unavailable.
 - Structured request logs with request id, method, path, status, and duration.
 - Seed data for two hospitals, four doctors, two hospital administrators, one demo patient, weekly rules, and 30 days of slots.
@@ -106,7 +106,7 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 | Patient web | React 18, Vite 5, Tailwind CSS 3, React Router 6 | Directory, profiles, booking flow, auth, and patient dashboard. |
 | Hospital portal | React 19, Vite 6, Tailwind CSS 3, React Router 6 | Dashboard, doctors, availability, and appointment desk. |
 | Shared types | `@app/shared` workspace package | Shared TypeScript response types and `ApiResponse` helpers used by the patient and admin apps. |
-| Testing | Vitest, Supertest, mongodb-memory-server | 14 API tests and 2 frontend client tests, with no external database required. |
+| Testing | Vitest, Supertest, mongodb-memory-server | 29 API tests and 2 frontend client tests, with no external database required. |
 | Security and hosting | Helmet, CORS, express-rate-limit, Render, Vercel, MongoDB Atlas, GitHub Actions | Security headers, origin control, auth limits, API hosting, static frontends, and CI. |
 
 ## Architecture
@@ -309,8 +309,8 @@ npm run test:e2e
 npm run test:load
 ```
 
-- **API:** 18 Vitest tests across auth, doctor and hospital search, availability, booking, idempotency, reschedule, waitlist conversion, cancellation, admin appointment actions, tenant isolation, audit visibility, outbox retry, and readiness. The booking test fires 100 concurrent requests at one slot and expects exactly one appointment.
-- **Coverage:** `npm --workspace apps/api run test:coverage` enforces 70% lines, 75% functions, 48% branches, and 70% statements.
+- **API:** 29 Vitest tests across auth, doctor and hospital search, availability, booking, idempotency, reschedule, waitlist conversion, cancellation, admin appointment actions, tenant isolation, audit visibility, outbox retry, transactional reschedule, readiness, and the SMS webhook adapter. The booking test fires 100 concurrent requests at one slot and expects exactly one appointment.
+- **Coverage:** `npm --workspace apps/api run test:coverage` enforces 80% lines, 70% functions, 55% branches, and 80% statements. The latest run is 84.89% lines, 88.67% functions, 58.89% branches, and 84.89% statements.
 - **Web:** 2 Vitest tests for the API client's refresh-and-retry behaviour and its use of `fetch`.
 - **Browser E2E:** Playwright boots an in-memory MongoDB, seeds the real API, starts the patient app, signs in with the demo patient, and books a real slot. CI runs it as a separate **Browser E2E** job.
 - **Load:** `npm run test:load` reports p50/p95/p99 for a read endpoint. Local seeded result: **486 req/s, p95 58 ms, 0 errors**; production smoke and caveats are in [docs/performance.md](docs/performance.md).
