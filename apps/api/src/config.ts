@@ -12,9 +12,12 @@ const envSchema = z.object({
   JWT_ACCESS_TTL: z.string().default('15m'),
   JWT_REFRESH_TTL: z.string().default('30d'),
   CORS_ORIGIN: z.string().optional(),
-  OUTBOX_MODE: z.enum(['log', 'disabled']).default('log'),
+  OUTBOX_MODE: z.enum(['log', 'resend', 'disabled']).default('log'),
   OUTBOX_INTERVAL_MS: z.coerce.number().int().positive().default(5000),
   OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().positive().default(5),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default('no-reply@furqankhan.dev'),
+  EMAIL_REPLY_TO: z.string().optional(),
   WAITLIST_OFFER_TTL_MINUTES: z.coerce.number().int().positive().default(30)
 });
 

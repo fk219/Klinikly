@@ -32,6 +32,46 @@ export const logOutboxSender: OutboxSender = async (message) => {
   );
 };
 
+const resendEmail = async (message: OutboxMessageDoc) => {
+  if (message.channel !== 'email') {
+    process.stdout.write(
+      `[outbox] ${message.channel} delivery is not configured; message ${message.dedupeKey} kept as a log entry.\n`
+    );
+    return;
+  }
+
+  if (!env.RESEND_API_KEY) {
+    throw new Error('RESEND_API_KEY is not configured for email delivery');
+  }
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      from: env.EMAIL_FROM,
+      to: [message.recipient],
+      subject: message.subject,
+      text: message.body,
+      ...(env.EMAIL_REPLY_TO ? { reply_to: env.EMAIL_REPLY_TO } : {})
+    })
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(`Resend email failed (${response.status}): ${detail.slice(0, 200)}`);
+  }
+};
+
+export const resendOutboxSender: OutboxSender = async (message) => {
+  await resendEmail(message);
+};
+
+export const defaultOutboxSender: OutboxSender =
+  env.OUTBOX_MODE === 'resend' ? resendOutboxSender : logOutboxSender;
+
 export const enqueueOutbox = async (input: OutboxInput): Promise<OutboxMessageDoc | null> => {
   try {
     return await OutboxMessageModel.create({
@@ -48,7 +88,7 @@ export const enqueueOutbox = async (input: OutboxInput): Promise<OutboxMessageDo
 
 export const processOutboxBatch = async ({
   limit = 20,
-  sender = logOutboxSender,
+  sender = defaultOutboxSender,
   now = new Date()
 }: {
   limit?: number;
