@@ -1,5 +1,5 @@
 import { useEffect, useState, type FC } from 'react';
-import { isApiError } from '@app/shared';
+import { isApiError, zonedDateTimeToUtc, formatTimeInTimeZone, addDaysToDateKey } from '@app/shared';
 import { Settings, Zap, Plus, Ban, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { apiListDoctors, type AdminDoctor } from '../api/doctors';
 import {
@@ -40,10 +40,18 @@ export const AvailabilityPage: FC = () => {
   }, []);
 
   const loadSlots = async (doctorId: string, date: string) => {
-    const from = `${date}T00:00:00.000Z`;
-    const to = `${date}T23:59:59.999Z`;
+    const from = `${addDaysToDateKey(date, -1)}T00:00:00.000Z`;
+    const to = `${addDaysToDateKey(date, 1)}T23:59:59.999Z`;
     const res = await apiListSlots(doctorId, from, to);
-    if (!isApiError(res)) setSlots(res.data.items);
+    if (!isApiError(res)) {
+      const items = res.data.items;
+      if (res.data.timezone) {
+        setRule((current) => ({ ...current, timezone: res.data.timezone! }));
+      }
+      setSlots(
+        items.filter((slot) => !slot.localDate || slot.localDate === date)
+      );
+    }
   };
 
   const selectDoctor = (d: AdminDoctor) => {
@@ -82,8 +90,12 @@ export const AvailabilityPage: FC = () => {
 
   const handleAddSlot = async () => {
     if (!selectedDoctor) return;
-    const iso = `${viewDate}T${newSlotTime}:00.000Z`;
-    await apiAddSlot(selectedDoctor.id, iso);
+    const instant = zonedDateTimeToUtc(viewDate, newSlotTime, rule.timezone);
+    if (!instant) {
+      setGenResult('That local time does not exist in the selected timezone.');
+      return;
+    }
+    await apiAddSlot(selectedDoctor.id, instant.toISOString());
     void loadSlots(selectedDoctor.id, viewDate);
     setShowAddSlot(false);
   };
@@ -103,8 +115,8 @@ export const AvailabilityPage: FC = () => {
   const slotBadge = (status: string) =>
     status === 'available' ? 'green' : status === 'booked' ? 'blue' : 'red';
 
-  const formatTime = (iso: string) =>
-    new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  const formatTime = (iso: string, timezone?: string) =>
+    formatTimeInTimeZone(iso, timezone ?? rule.timezone ?? 'UTC');
 
   const updateWindow = (day: string, idx: number, field: 'start' | 'end', val: string) => {
     setRule(prev => {
@@ -203,7 +215,7 @@ export const AvailabilityPage: FC = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                       {slots.map(slot => (
                         <div key={slot.id} className="border border-line p-3">
-                          <p className="text-sm font-medium text-ink mb-1.5">{formatTime(slot.startAt)}</p>
+                          <p className="text-sm font-medium text-ink mb-1.5">{formatTime(slot.startAt, slot.timezone)}</p>
                           <Badge variant={slotBadge(slot.status) as 'green' | 'blue' | 'red'}>{slot.status}</Badge>
                           {slot.status !== 'booked' && (
                             <div className="flex gap-1.5 mt-2">

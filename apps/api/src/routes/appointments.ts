@@ -4,11 +4,13 @@ import { z } from 'zod';
 import { recordAppointmentAudit } from '../audit/recordAppointmentAudit.js';
 import { env } from '../config.js';
 import { AppointmentModel } from '../db/models/Appointment.js';
+import { AvailabilityRuleModel } from '../db/models/AvailabilityRule.js';
 import { AvailabilitySlotModel } from '../db/models/AvailabilitySlot.js';
 import { DoctorModel } from '../db/models/Doctor.js';
 import { UserModel } from '../db/models/User.js';
 import { WaitlistEntryModel } from '../db/models/WaitlistEntry.js';
 import { withTransaction } from '../db/transactions.js';
+import { isValidTimeZone } from '../availability/timeZone.js';
 import { badRequest, conflict, notFound } from '../http/errors.js';
 import { requireAuth, requireRole } from '../http/middleware/auth.js';
 import {
@@ -43,6 +45,9 @@ const isDuplicateKey = (error: unknown) =>
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+const safeTimezone = (value?: string | null, fallback = 'UTC') =>
+  value && isValidTimeZone(value) ? value : fallback;
+
 const findIdempotentAppointment = async (
   patientUserId: mongoose.Types.ObjectId,
   idempotencyKey: string
@@ -64,6 +69,7 @@ const serializeAppointment = (appointment: {
   doctorId: mongoose.Types.ObjectId;
   patientUserId: mongoose.Types.ObjectId;
   slotStartAt: Date;
+  timezone?: string;
   reason: string;
   status: string;
   createdAt: Date;
@@ -73,6 +79,7 @@ const serializeAppointment = (appointment: {
   doctorId: appointment.doctorId.toString(),
   patientUserId: appointment.patientUserId.toString(),
   slotStartAt: appointment.slotStartAt.toISOString(),
+  timezone: appointment.timezone ?? 'UTC',
   reason: appointment.reason,
   status: appointment.status,
   createdAt: appointment.createdAt.toISOString()
@@ -84,6 +91,7 @@ const serializeWaitlist = (entry: {
   doctorId: mongoose.Types.ObjectId;
   patientUserId: mongoose.Types.ObjectId;
   reason: string;
+  timezone?: string;
   preferredFrom?: Date | null;
   preferredTo?: Date | null;
   status: string;
@@ -97,6 +105,7 @@ const serializeWaitlist = (entry: {
   doctorId: entry.doctorId.toString(),
   patientUserId: entry.patientUserId.toString(),
   reason: entry.reason,
+  timezone: entry.timezone ?? 'UTC',
   preferredFrom: entry.preferredFrom ? entry.preferredFrom.toISOString() : null,
   preferredTo: entry.preferredTo ? entry.preferredTo.toISOString() : null,
   status: entry.status,
@@ -211,6 +220,11 @@ appointmentsRouter.post('/', async (req, res, next) => {
     const doctor = await DoctorModel.findOne({ _id: input.doctorId, active: true });
     if (!doctor) return next(notFound());
 
+    const rule = await AvailabilityRuleModel.findOne({ doctorId: doctor._id })
+      .select('timezone')
+      .lean<{ timezone?: string }>();
+    const timezone = safeTimezone(rule?.timezone);
+
     const startAt = new Date(input.slotStartAt);
     if (startAt.getTime() <= Date.now()) {
       return next(badRequest('Slot time has already passed'));
@@ -245,6 +259,7 @@ appointmentsRouter.post('/', async (req, res, next) => {
         patientUserId: patientId,
         doctorId: doctor._id,
         slotStartAt: startAt,
+        timezone,
         reason: input.reason,
         status: 'scheduled',
         idempotencyKey: input.idempotencyKey ?? null
@@ -399,6 +414,12 @@ appointmentsRouter.post('/:appointmentId/reschedule', async (req, res, next) => 
       const doctor = await doctorQuery;
       if (!doctor) throw conflict('Doctor is no longer available');
 
+      const ruleQuery = AvailabilityRuleModel.findOne({ doctorId: appointment.doctorId })
+        .select('timezone');
+      if (session) ruleQuery.session(session);
+      const rule = await ruleQuery.lean<{ timezone?: string }>();
+      const timezone = safeTimezone(rule?.timezone, safeTimezone(appointment.timezone));
+
       const nextSlotQuery = AvailabilitySlotModel.findOneAndUpdate(
         { doctorId: appointment.doctorId, startAt: nextStartAt, status: 'available' },
         { $set: { status: 'booked', source: 'override' } },
@@ -415,7 +436,7 @@ appointmentsRouter.post('/:appointmentId/reschedule', async (req, res, next) => 
           status: 'scheduled',
           slotStartAt: oldStartAt
         },
-        { $set: { slotStartAt: nextStartAt } },
+        { $set: { slotStartAt: nextStartAt, timezone } },
         { new: true }
       );
       if (session) updateQuery.session(session);
@@ -486,6 +507,11 @@ appointmentsRouter.post('/waitlist', async (req, res, next) => {
     const doctor = await DoctorModel.findOne({ _id: input.doctorId, active: true });
     if (!doctor) return next(notFound());
 
+    const rule = await AvailabilityRuleModel.findOne({ doctorId: doctor._id })
+      .select('timezone')
+      .lean<{ timezone?: string }>();
+    const timezone = safeTimezone(rule?.timezone);
+
     const preferredFrom = input.preferredFrom ? new Date(input.preferredFrom) : null;
     const preferredTo = input.preferredTo ? new Date(input.preferredTo) : null;
     if (preferredFrom && preferredTo && preferredFrom > preferredTo) {
@@ -497,6 +523,7 @@ appointmentsRouter.post('/waitlist', async (req, res, next) => {
       doctorId: doctor._id,
       patientUserId: new mongoose.Types.ObjectId(req.auth!.userId),
       reason: input.reason,
+      timezone,
       preferredFrom,
       preferredTo,
       status: 'waiting'
@@ -547,6 +574,11 @@ appointmentsRouter.post('/waitlist/:entryId/accept', async (req, res, next) => {
     const doctor = await DoctorModel.findOne({ _id: entry.doctorId, active: true });
     if (!doctor) return next(conflict('Doctor is no longer available'));
 
+    const rule = await AvailabilityRuleModel.findOne({ doctorId: doctor._id })
+      .select('timezone')
+      .lean<{ timezone?: string }>();
+    const timezone = safeTimezone(rule?.timezone);
+
     const slot = await AvailabilitySlotModel.findOneAndUpdate(
       {
         doctorId: entry.doctorId,
@@ -563,6 +595,7 @@ appointmentsRouter.post('/waitlist/:entryId/accept', async (req, res, next) => {
       patientUserId: entry.patientUserId,
       doctorId: entry.doctorId,
       slotStartAt: entry.offeredSlotStartAt,
+      timezone,
       reason: entry.reason,
       status: 'scheduled',
       idempotencyKey: `waitlist:${entry._id.toString()}`

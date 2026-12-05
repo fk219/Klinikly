@@ -59,7 +59,7 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 - Rate limiting on login and registration: 20 requests per 15 minutes per IP.
 - Append-only audit trail for booking, cancellation, completion, reschedule, and waitlist actions, scoped per hospital and exposed at `GET /admin/audit`.
 - Transactional outbox for booking, cancellation, reschedule, and waitlist-offer messages. `OUTBOX_MODE=resend` sends email through Resend; the log adapter remains the local demo fallback. Retries use exponential backoff and stop at `OUTBOX_MAX_ATTEMPTS`.
-- Coverage gate on the API: 80% lines, 70% functions, 55% branches, and 80% statements; the current suite measures 84.89% lines, 88.67% functions, and 58.89% branches.
+- Coverage gate on the API: 80% lines, 70% functions, 55% branches, and 80% statements; the current suite measures 85.67% lines, 90.16% functions, and 59.66% branches.
 - Readiness probe at `/health/ready` checks MongoDB latency and returns `503` when the database is unavailable.
 - Structured request logs with request id, method, path, status, and duration.
 - Seed data for two hospitals, four doctors, two hospital administrators, one demo patient, weekly rules, and 30 days of slots.
@@ -74,7 +74,7 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 - **Outbox retry.** A failing delivery stays pending, increments attempts, backs off, and succeeds on the next batch. Covered by a unit/integration test.
 - **Tenant isolation.** A City Care administrator sees the two City Care doctors; a Green Valley administrator sees the two Green Valley doctors. The admin tests also confirm reads and writes stay inside the authenticated hospital.
 - **Refresh-token rotation.** A refresh token can be used once; reuse produces a `401`. Covered by an API test.
-- **Real availability.** Slots are generated from weekly rules, claimed at booking, released on cancellation, and filtered against the current time. Covered by API tests for the public availability response and the booking endpoint.
+- **Real availability.** Slots are generated from weekly rules interpreted in the hospital's IANA timezone, stored as UTC instants, claimed at booking, released on cancellation, and filtered against the current time. Availability responses include the timezone and a `localDate` for grouping. Covered by API tests for the public availability response, DST conversion, and the booking endpoint.
 
 ## Screens
 
@@ -106,7 +106,7 @@ That is the core promise: availability is real, a slot has one owner, and a canc
 | Patient web | React 18, Vite 5, Tailwind CSS 3, React Router 6 | Directory, profiles, booking flow, auth, and patient dashboard. |
 | Hospital portal | React 19, Vite 6, Tailwind CSS 3, React Router 6 | Dashboard, doctors, availability, and appointment desk. |
 | Shared types | `@app/shared` workspace package | Shared TypeScript response types and `ApiResponse` helpers used by the patient and admin apps. |
-| Testing | Vitest, Supertest, mongodb-memory-server | 29 API tests and 2 frontend client tests, with no external database required. |
+| Testing | Vitest, Supertest, mongodb-memory-server | 34 API tests and 2 frontend client tests, with no external database required. |
 | Security and hosting | Helmet, CORS, express-rate-limit, Render, Vercel, MongoDB Atlas, GitHub Actions | Security headers, origin control, auth limits, API hosting, static frontends, and CI. |
 
 ## Architecture
@@ -283,7 +283,7 @@ All hospitals, doctors, schedules, and appointments are seeded demo data. Do not
 | `PATCH` | `/admin/doctors/:id` | Update a doctor, including `active`. |
 | `PUT` | `/admin/doctors/:id/availability-rules` | Create or replace the weekly schedule and slot duration. |
 | `POST` | `/admin/doctors/:id/slots/generate` | Generate slots for a date range from the saved weekly rule. |
-| `POST` | `/admin/doctors/:id/slots` | Add one manual slot at an ISO datetime. |
+| `POST` | `/admin/doctors/:id/slots` | Add one manual slot. The API accepts an ISO datetime; the admin form converts the clinic-local time to UTC first. |
 | `POST` | `/admin/doctors/:id/slots/block` | Block a slot. A booked slot returns `409`. |
 | `DELETE` | `/admin/slots/:id` | Delete an unbooked slot. A booked slot returns `409`. |
 | `GET` | `/admin/doctors/:id/slots` | List slots for a doctor, optionally filtered by ISO `from` and `to`. |
@@ -309,8 +309,8 @@ npm run test:e2e
 npm run test:load
 ```
 
-- **API:** 29 Vitest tests across auth, doctor and hospital search, availability, booking, idempotency, reschedule, waitlist conversion, cancellation, admin appointment actions, tenant isolation, audit visibility, outbox retry, transactional reschedule, readiness, and the SMS webhook adapter. The booking test fires 100 concurrent requests at one slot and expects exactly one appointment.
-- **Coverage:** `npm --workspace apps/api run test:coverage` enforces 80% lines, 70% functions, 55% branches, and 80% statements. The latest run is 84.89% lines, 88.67% functions, 58.89% branches, and 84.89% statements.
+- **API:** 34 Vitest tests across auth, doctor and hospital search, availability, timezone conversion, booking, idempotency, reschedule, waitlist conversion, cancellation, admin appointment actions, tenant isolation, audit visibility, outbox retry, transactional reschedule, readiness, and the SMS webhook adapter. The booking test fires 100 concurrent requests at one slot and expects exactly one appointment.
+- **Coverage:** `npm --workspace apps/api run test:coverage` enforces 80% lines, 70% functions, 55% branches, and 80% statements. The latest run is 85.67% lines, 90.16% functions, 59.66% branches, and 85.67% statements.
 - **Web:** 2 Vitest tests for the API client's refresh-and-retry behaviour and its use of `fetch`.
 - **Browser E2E:** Playwright boots an in-memory MongoDB, seeds the real API, starts the patient app, signs in with the demo patient, and books a real slot. CI runs it as a separate **Browser E2E** job.
 - **Load:** `npm run test:load` reports p50/p95/p99 for a read endpoint. Local seeded result: **486 req/s, p95 58 ms, 0 errors**; production smoke and caveats are in [docs/performance.md](docs/performance.md).
@@ -343,7 +343,7 @@ npm run test:load
 
 ## Limits and notes
 
-- **Timezone is stored, not applied.** The weekly rule has a timezone field and the admin UI exposes it, but `generateSlots` builds slot times in UTC. Manual slot entry is also labelled UTC. A non-UTC hospital would need the generator and display layer to convert explicitly.
+- **Timezone is applied.** Weekly window times are interpreted in the rule's IANA timezone, generated slots are stored as UTC, and availability responses include the timezone plus a `localDate` for grouping. The admin day view and manual slot form use the clinic timezone. Wall times skipped by a DST jump are omitted rather than invented.
 - **Availability must be generated.** The public endpoint reads existing `available` slots; it does not create them on demand. If a doctor has no rule or no generated slots, the calendar is empty.
 - **Directory sorting is page-local.** The API returns doctors sorted by name. The experience, fee, and name sort in the UI applies to the current page after the API response.
 - **Search scope.** Doctor `$text` search covers name and specialty. Hospital search covers name and slug. Bios and conditions are not searched.
@@ -355,7 +355,7 @@ npm run test:load
 - **No payments.** Consultation fees are display data. Booking creates a scheduling record, not a payment.
 - **Email uses Resend; SMS uses a signed webhook or the log adapter.** `OUTBOX_MODE=resend` sends email through Resend from `no-reply@furqankhan.dev`. Set `SMS_MODE=webhook` and `SMS_WEBHOOK_URL` to POST `{ to, body, dedupeKey }` to an SMS gateway; without a webhook it stays a log entry. The message contract, retry/backoff, attempts, and dedupe key are real.
 - **Waitlist offers expire.** `WAITLIST_OFFER_TTL_MINUTES` defaults to 30; an expired offer must be re-queued by the next cancellation.
-- **Reschedule is not a single MongoDB transaction.** It reserves the new slot, updates the appointment with an optimistic guard, then releases the old slot. A failure releases the new reservation; the code is written to avoid a double-booked slot, but a multi-document transaction would be the stronger production boundary.
+- **Reschedule uses a transaction when supported.** It reserves the new slot, updates the appointment with an optimistic guard, and releases the old slot inside one MongoDB transaction on Atlas or any replica set. A standalone test database falls back to conditional writes and explicitly releases the new reservation if the move fails.
 - **One waitlist entry per doctor.** The active-entry unique index is partial; leaving or converting the entry allows a new one.
 - **Render cold starts.** The API runs on Render's free plan, so the first request after idle can be slow.
 - **Demo data only.** Do not enter real patient or medical information.

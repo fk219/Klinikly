@@ -81,7 +81,7 @@ describe('admin availability', () => {
       .put(`/admin/doctors/${doctor._id.toString()}/availability-rules`)
       .set('Authorization', `Bearer ${token}`)
       .send({
-        timezone: 'UTC',
+        timezone: 'Asia/Kolkata',
         slotDurationMinutes: 60,
         weeklyTemplate: { mon: [{ start: '09:00', end: '12:00' }] }
       });
@@ -101,7 +101,21 @@ describe('admin availability', () => {
       .send();
 
     expect(listRes.status).toBe(200);
+    expect(listRes.body.data.timezone).toBe('Asia/Kolkata');
     expect(listRes.body.data.items.length).toBe(3);
+    expect(listRes.body.data.items[0].startAt).toBe('2026-05-04T03:30:00.000Z');
+    expect(listRes.body.data.items[0].localDate).toBe('2026-05-04');
+
+    const invalid = await request(app)
+      .put(`/admin/doctors/${doctor._id.toString()}/availability-rules`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        timezone: 'Not/A_Zone',
+        slotDurationMinutes: 60,
+        weeklyTemplate: { mon: [{ start: '09:00', end: '12:00' }] }
+      });
+
+    expect(invalid.status).toBe(400);
   });
 });
 

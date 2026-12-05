@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FC } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
-import { isApiError, type Doctor, type Hospital } from '@app/shared';
+import { addDaysToDateKey, dateKeyInTimeZone, formatTimeInTimeZone, isApiError, type Doctor, type Hospital } from '@app/shared';
 import { apiGetDoctor, apiGetDoctorAvailability, apiGetHospital } from '../../api/search';
 import type { DoctorAvailabilityItem } from '../../types';
 import { doctorInitial } from '../../utils/doctorInitial';
@@ -13,8 +13,8 @@ const Skeleton: FC<{ className?: string }> = ({ className = '' }) => (
 const formatDate = (dateKey: string, options: Intl.DateTimeFormatOptions) =>
   new Date(`${dateKey}T12:00:00Z`).toLocaleDateString('en-US', { ...options, timeZone: 'UTC' });
 
-const formatTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const formatTime = (iso: string, timezone?: string) =>
+  formatTimeInTimeZone(iso, timezone ?? 'UTC');
 
 export const DoctorDetailPage: FC = () => {
   const { doctorId } = useParams<{ doctorId: string }>();
@@ -50,9 +50,13 @@ export const DoctorDetailPage: FC = () => {
         const items = availabilityRes.data.items;
         setAvailability(items);
         if (items.length > 0) {
-          const firstAvailableDate = new Date(items[0].startAt).toISOString().slice(0, 10);
+          const firstAvailableDate =
+            items[0].localDate ?? dateKeyInTimeZone(items[0].startAt, items[0].timezone);
           setViewDate((current) =>
-            items.some((slot) => new Date(slot.startAt).toISOString().slice(0, 10) === current)
+            items.some(
+              (slot) =>
+                (slot.localDate ?? dateKeyInTimeZone(slot.startAt, slot.timezone)) === current
+            )
               ? current
               : firstAvailableDate
           );
@@ -66,7 +70,7 @@ export const DoctorDetailPage: FC = () => {
   const slotsByDate = useMemo(() => {
     const map = new Map<string, DoctorAvailabilityItem[]>();
     for (const slot of availability) {
-      const date = new Date(slot.startAt).toISOString().slice(0, 10);
+      const date = slot.localDate ?? dateKeyInTimeZone(slot.startAt, slot.timezone);
       const list = map.get(date) ?? [];
       list.push(slot);
       map.set(date, list);
@@ -79,9 +83,7 @@ export const DoctorDetailPage: FC = () => {
   const nextAvailable = availableDates[0];
 
   const changeDate = (delta: number) => {
-    const date = new Date(`${viewDate}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + delta);
-    setViewDate(date.toISOString().slice(0, 10));
+    setViewDate(addDaysToDateKey(viewDate, delta));
   };
 
   if (!loading && !doctor) {
@@ -305,7 +307,7 @@ export const DoctorDetailPage: FC = () => {
                             }
                             className="min-h-11 border border-line bg-canvas px-2 py-2 font-mono text-xs tabular-nums text-ink transition-colors hover:border-pine hover:bg-pine hover:text-canvas focus-visible:border-pine focus-visible:bg-pine focus-visible:text-canvas"
                           >
-                            {formatTime(slot.startAt)}
+                            {formatTime(slot.startAt, slot.timezone)}
                           </button>
                         ))}
                       </div>

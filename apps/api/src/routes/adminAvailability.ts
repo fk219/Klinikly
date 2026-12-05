@@ -7,6 +7,7 @@ import { DoctorModel } from '../db/models/Doctor.js';
 import { conflict, notFound } from '../http/errors.js';
 import { requireHospitalAdmin } from '../http/middleware/hospitalAdmin.js';
 import { generateSlots } from '../availability/generateSlots.js';
+import { dateKeyInTimeZone, isValidTimeZone } from '../availability/timeZone.js';
 
 export const adminAvailabilityRouter = Router();
 
@@ -30,7 +31,7 @@ const weeklyTemplateSchema = z.object({
 });
 
 const upsertRuleSchema = z.object({
-  timezone: z.string().min(1),
+  timezone: z.string().min(1).refine(isValidTimeZone, 'Invalid IANA timezone'),
   slotDurationMinutes: z.number().int().min(5).max(240),
   weeklyTemplate: weeklyTemplateSchema
 });
@@ -93,6 +94,7 @@ adminAvailabilityRouter.post('/doctors/:doctorId/slots/generate', async (req, re
     const startAts = generateSlots({
       from,
       to,
+      timezone: rule.timezone,
       slotDurationMinutes: rule.slotDurationMinutes,
       weeklyTemplate: rule.weeklyTemplate
     });
@@ -225,12 +227,21 @@ adminAvailabilityRouter.get('/doctors/:doctorId/slots', async (req, res, next) =
     }
 
     const slots = await AvailabilitySlotModel.find(filter).sort({ startAt: 1 }).limit(2000);
+    const rule = await AvailabilityRuleModel.findOne({ doctorId: doctor._id, hospitalId: req.hospitalId })
+      .select('timezone')
+      .lean<{ timezone?: string }>();
+    const timezone =
+      rule?.timezone && isValidTimeZone(rule.timezone) ? rule.timezone : 'UTC';
+
     return res.json({
       data: {
+        timezone,
         items: slots.map((s) => ({
           id: s._id.toString(),
           doctorId: s.doctorId.toString(),
           startAt: s.startAt.toISOString(),
+          localDate: dateKeyInTimeZone(s.startAt, timezone),
+          timezone,
           status: s.status,
           source: s.source
         }))

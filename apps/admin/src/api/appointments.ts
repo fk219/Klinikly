@@ -6,6 +6,7 @@ export type AdminAppointment = {
   doctorId: string;
   patientUserId: string;
   slotStartAt: string;
+  timezone: string;
   reason: string;
   status: 'scheduled' | 'cancelled' | 'completed';
   createdAt: string;

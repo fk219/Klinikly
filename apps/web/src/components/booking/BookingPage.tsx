@@ -4,6 +4,7 @@ import { ArrowLeft, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppointments } from '../../contexts/appointmentStore';
 import { useAuth } from '../../contexts/authStore';
+import { dateKeyInTimeZone, formatTimeInTimeZone } from '@app/shared';
 import { Doctor } from '../../types';
 import { doctorInitial } from '../../utils/doctorInitial';
 
@@ -30,7 +31,9 @@ export const BookingPage: FC = () => {
   const [reason, setReason] = useState('');
   const [isBooking, setIsBooking] = useState(false);
   const [confirmedAt, setConfirmedAt] = useState<string | null>(null);
-  const [availability, setAvailability] = useState<Array<{ id: string; startAt: string }>>([]);
+  const [availability, setAvailability] = useState<
+    Array<{ id: string; startAt: string; localDate?: string; timezone?: string }>
+  >([]);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -42,16 +45,21 @@ export const BookingPage: FC = () => {
       setLoadingDoctor(false);
 
       const now = new Date();
-      const from = now.toISOString().slice(0, 10);
-      const to = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const from = new Date(now.getTime() - 86400000).toISOString().slice(0, 10);
+      const to = new Date(now.getTime() + 15 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const items = await getDoctorAvailability(doctorId, from, to);
       setAvailability(items);
 
-      if (requestedSlot && items.some((item) => item.startAt === requestedSlot)) {
-        setSelectedDate(requestedSlot.slice(0, 10));
-        setSelectedSlotStartAt(requestedSlot);
+      const requested = items.find((item) => item.startAt === requestedSlot);
+      if (requested) {
+        setSelectedDate(
+          requested.localDate ?? dateKeyInTimeZone(requested.startAt, requested.timezone)
+        );
+        setSelectedSlotStartAt(requested.startAt);
       } else if (items.length > 0) {
-        setSelectedDate(items[0].startAt.slice(0, 10));
+        setSelectedDate(
+          items[0].localDate ?? dateKeyInTimeZone(items[0].startAt, items[0].timezone)
+        );
       }
     };
     void run();
@@ -69,9 +77,9 @@ export const BookingPage: FC = () => {
   }, [confirmedAt]);
 
   const availabilityByDate = useMemo(() => {
-    const map = new Map<string, Array<{ id: string; startAt: string }>>();
+    const map = new Map<string, Array<{ id: string; startAt: string; localDate?: string; timezone?: string }>>();
     for (const item of availability) {
-      const date = new Date(item.startAt).toISOString().slice(0, 10);
+      const date = item.localDate ?? dateKeyInTimeZone(item.startAt, item.timezone);
       const list = map.get(date) ?? [];
       list.push(item);
       map.set(date, list);
@@ -85,6 +93,14 @@ export const BookingPage: FC = () => {
 
   const availableDates = useMemo(() => Array.from(availabilityByDate.keys()).sort(), [availabilityByDate]);
   const availableTimesForDate = availabilityByDate.get(selectedDate) ?? [];
+  const selectedSlot = availability.find((item) => item.startAt === selectedSlotStartAt);
+  const selectedSlotTimezone = selectedSlot?.timezone;
+  const selectedSlotLocalDate = selectedSlot
+    ? selectedSlot.localDate ?? dateKeyInTimeZone(selectedSlot.startAt, selectedSlot.timezone)
+    : null;
+  const confirmedLocalDate = confirmedAt
+    ? dateKeyInTimeZone(confirmedAt, selectedSlotTimezone)
+    : selectedDate;
 
   const formatDate = (dateString: string) =>
     new Date(`${dateString}T12:00:00Z`).toLocaleDateString('en-US', {
@@ -95,8 +111,8 @@ export const BookingPage: FC = () => {
       timeZone: 'UTC',
     });
 
-  const formatSlotTime = (isoString: string) =>
-    new Date(isoString).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const formatSlotTime = (isoString: string, timezone?: string) =>
+    formatTimeInTimeZone(isoString, timezone ?? 'UTC');
 
   if (!user) {
     const returnTo = `${location.pathname}${location.search}`;
@@ -185,8 +201,8 @@ export const BookingPage: FC = () => {
       const now = new Date();
       const items = await getDoctorAvailability(
         doctor.id,
-        now.toISOString().slice(0, 10),
-        new Date(now.getTime() + 14 * 86400000).toISOString().slice(0, 10)
+        new Date(now.getTime() - 86400000).toISOString().slice(0, 10),
+        new Date(now.getTime() + 15 * 86400000).toISOString().slice(0, 10)
       );
       setAvailability(items);
       setSelectedSlotStartAt(null);
@@ -301,7 +317,7 @@ export const BookingPage: FC = () => {
                           type="button"
                           onClick={() => {
                             setSelectedDate(date);
-                            if (selectedSlotStartAt && selectedSlotStartAt.slice(0, 10) !== date) {
+                            if (selectedSlotStartAt && selectedSlotLocalDate !== date) {
                               setSelectedSlotStartAt(null);
                             }
                           }}
@@ -362,7 +378,7 @@ export const BookingPage: FC = () => {
                                 : 'border-line bg-canvas text-ink hover:border-pine'
                             }`}
                           >
-                            {formatSlotTime(slot.startAt)}
+                            {formatSlotTime(slot.startAt, slot.timezone)}
                           </button>
                         );
                       })}
@@ -414,7 +430,7 @@ export const BookingPage: FC = () => {
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted">Time</dt>
                   <dd className="font-mono tabular-nums text-right text-ink">
-                    {selectedSlotStartAt ? formatSlotTime(selectedSlotStartAt) : 'Not selected'}
+                    {selectedSlotStartAt ? formatSlotTime(selectedSlotStartAt, selectedSlotTimezone) : 'Not selected'}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 border-t border-line pt-3">
@@ -468,8 +484,8 @@ export const BookingPage: FC = () => {
             {rescheduleId ? 'Appointment moved.' : 'Appointment held.'}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-muted">
-            {doctor.name} · {confirmedAt ? formatDate(confirmedAt.slice(0, 10)) : formatDate(selectedDate)} at{' '}
-            {confirmedAt ? formatSlotTime(confirmedAt) : selectedSlotStartAt ? formatSlotTime(selectedSlotStartAt) : ''}.
+            {doctor.name} · {formatDate(confirmedLocalDate)} at{' '}
+            {confirmedAt ? formatSlotTime(confirmedAt, selectedSlotTimezone) : selectedSlotStartAt ? formatSlotTime(selectedSlotStartAt, selectedSlotTimezone) : ''}.
             The time is now marked booked in the hospital schedule.
           </p>
           <div className="mt-6 grid gap-2">

@@ -47,6 +47,7 @@ adminAppointmentsRouter.get('/appointments', async (req, res, next) => {
           doctorId: a.doctorId.toString(),
           patientUserId: a.patientUserId.toString(),
           slotStartAt: a.slotStartAt.toISOString(),
+          timezone: a.timezone ?? 'UTC',
           reason: a.reason,
           status: a.status,
           createdAt: a.createdAt.toISOString()

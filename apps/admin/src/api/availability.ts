@@ -23,6 +23,8 @@ export type SlotItem = {
   id: string;
   doctorId: string;
   startAt: string;
+  localDate?: string;
+  timezone?: string;
   status: 'available' | 'booked' | 'blocked';
   source: string;
 };
@@ -38,7 +40,7 @@ export const apiListSlots = (doctorId: string, from?: string, to?: string) => {
   if (from) q.set('from', from);
   if (to) q.set('to', to);
   const suffix = q.toString() ? `?${q.toString()}` : '';
-  return apiClient.get<{ items: SlotItem[] }>(`/admin/doctors/${doctorId}/slots${suffix}`);
+  return apiClient.get<{ items: SlotItem[]; timezone?: string }>(`/admin/doctors/${doctorId}/slots${suffix}`);
 };
 
 export const apiAddSlot = (doctorId: string, startAt: string) =>

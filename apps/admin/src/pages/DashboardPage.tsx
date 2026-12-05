@@ -47,10 +47,19 @@ export const DashboardPage: FC = () => {
   const doctorName = (id: string) => doctors.find((doctor) => doctor.id === id)?.name ?? 'Doctor unavailable';
   const doctorSpecialty = (id: string) => doctors.find((doctor) => doctor.id === id)?.specialty ?? '';
 
-  const formatDate = (value: string) =>
-    new Date(value).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-  const formatTime = (value: string) =>
-    new Date(value).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const formatDate = (value: string, timezone = 'UTC') =>
+    new Date(value).toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      timeZone: timezone
+    });
+  const formatTime = (value: string, timezone = 'UTC') =>
+    new Date(value).toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: timezone
+    });
 
   const todayLabel = now.toLocaleDateString('en-US', {
     weekday: 'long',
@@ -158,8 +167,8 @@ export const DashboardPage: FC = () => {
                   className="grid gap-3 border-b border-line py-5 sm:grid-cols-[7rem_1fr_auto] sm:items-center"
                 >
                   <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                    <p className="text-ink">{formatDate(appointment.slotStartAt)}</p>
-                    <p className="mt-1 tabular-nums">{formatTime(appointment.slotStartAt)}</p>
+                    <p className="text-ink">{formatDate(appointment.slotStartAt, appointment.timezone)}</p>
+                    <p className="mt-1 tabular-nums">{formatTime(appointment.slotStartAt, appointment.timezone)}</p>
                   </div>
                   <div className="min-w-0">
                     <p className="truncate text-sm text-ink">
@@ -198,7 +207,7 @@ export const DashboardPage: FC = () => {
                 {upcoming.slice(0, 3).map((appointment) => (
                   <li key={appointment.id} className="px-5 py-4">
                     <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-coral">
-                      {formatDate(appointment.slotStartAt)} · {formatTime(appointment.slotStartAt)}
+                      {formatDate(appointment.slotStartAt, appointment.timezone)} · {formatTime(appointment.slotStartAt, appointment.timezone)}
                     </p>
                     <p className="mt-1.5 text-sm text-ink">{doctorName(appointment.doctorId)}</p>
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted">{appointment.reason}</p>

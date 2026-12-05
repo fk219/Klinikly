@@ -172,6 +172,7 @@ export const seed = async () => {
       const startAts = generateSlots({
         from,
         to,
+        timezone: rule.timezone ?? 'UTC',
         slotDurationMinutes: rule.slotDurationMinutes,
         weeklyTemplate: rule.weeklyTemplate
       });

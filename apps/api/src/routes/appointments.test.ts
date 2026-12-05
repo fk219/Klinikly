@@ -7,6 +7,7 @@ import { HospitalModel } from '../db/models/Hospital.js';
 import { UserModel } from '../db/models/User.js';
 import { DoctorModel } from '../db/models/Doctor.js';
 import { AvailabilitySlotModel } from '../db/models/AvailabilitySlot.js';
+import { AvailabilityRuleModel } from '../db/models/AvailabilityRule.js';
 import { AppointmentModel } from '../db/models/Appointment.js';
 import { WaitlistEntryModel } from '../db/models/WaitlistEntry.js';
 import { OutboxMessageModel } from '../db/models/OutboxMessage.js';
@@ -78,6 +79,13 @@ describe('appointments', () => {
     });
 
     const startAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await AvailabilityRuleModel.create({
+      hospitalId: hospital._id,
+      doctorId: doctor._id,
+      timezone: 'Asia/Kolkata',
+      slotDurationMinutes: 30,
+      weeklyTemplate: { mon: [{ start: '09:00', end: '17:00' }] }
+    });
     await AvailabilitySlotModel.create({
       hospitalId: hospital._id,
       doctorId: doctor._id,
@@ -105,6 +113,8 @@ describe('appointments', () => {
     expect(statusCounts[200]).toBe(1);
     expect(statusCounts[409]).toBe(99);
     expect(await AppointmentModel.countDocuments({ doctorId: doctor._id, slotStartAt: startAt })).toBe(1);
+    const booked = attempts.find((response) => response.status === 200);
+    expect(booked?.body.data.timezone).toBe('Asia/Kolkata');
 
     const slot = await AvailabilitySlotModel.findOne({ doctorId: doctor._id, startAt });
     expect(slot?.status).toBe('booked');
@@ -227,9 +237,15 @@ describe('appointments', () => {
     );
 
     expect(response.status).toBe(200);
+    expect(response.body.data.timezone).toBe('UTC');
     const starts = response.body.data.items.map((slot: { startAt: string }) => slot.startAt);
     expect(starts).toContain(future.toISOString());
     expect(starts).not.toContain(past.toISOString());
+    const futureItem = response.body.data.items.find(
+      (slot: { startAt: string }) => slot.startAt === future.toISOString()
+    );
+    expect(futureItem.localDate).toBe(future.toISOString().slice(0, 10));
+    expect(futureItem.timezone).toBe('UTC');
   });
 });
 

@@ -8,6 +8,7 @@ export type AppointmentDoc = {
   patientUserId: mongoose.Types.ObjectId;
   doctorId: mongoose.Types.ObjectId;
   slotStartAt: Date;
+  timezone: string;
   reason: string;
   status: AppointmentStatus;
   idempotencyKey?: string | null;
@@ -21,6 +22,7 @@ const appointmentSchema = new Schema<AppointmentDoc>(
     patientUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     doctorId: { type: Schema.Types.ObjectId, ref: 'Doctor', required: true, index: true },
     slotStartAt: { type: Date, required: true, index: true },
+    timezone: { type: String, required: true, default: 'UTC' },
     reason: { type: String, required: true, trim: true },
     status: { type: String, required: true, enum: ['scheduled', 'cancelled', 'completed'] },
     idempotencyKey: { type: String, default: null }

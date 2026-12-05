@@ -3,6 +3,13 @@ import { z } from 'zod';
 import mongoose from 'mongoose';
 import { DoctorModel } from '../db/models/Doctor.js';
 import { AvailabilitySlotModel } from '../db/models/AvailabilitySlot.js';
+import { AvailabilityRuleModel } from '../db/models/AvailabilityRule.js';
+import {
+  dateKeyInTimeZone,
+  endOfLocalDayUtc,
+  isValidTimeZone,
+  startOfLocalDayUtc
+} from '../availability/timeZone.js';
 import { notFound } from '../http/errors.js';
 
 export const doctorsRouter = Router();
@@ -93,16 +100,6 @@ const availabilityQuerySchema = z.object({
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 });
 
-const parseDateStartUtc = (date: string) => {
-  const [y, m, d] = date.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 0, 0, 0, 0));
-};
-
-const parseDateEndUtc = (date: string) => {
-  const [y, m, d] = date.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 23, 59, 59, 999));
-};
-
 doctorsRouter.get('/:doctorId/availability', async (req, res, next) => {
   try {
     const { doctorId } = z.object({ doctorId: z.string() }).parse(req.params);
@@ -112,8 +109,14 @@ doctorsRouter.get('/:doctorId/availability', async (req, res, next) => {
     const doctor = await DoctorModel.findById(doctorId);
     if (!doctor || !doctor.active) return next(notFound());
 
-    const fromDt = parseDateStartUtc(from);
-    const toDt = parseDateEndUtc(to);
+    const rule = await AvailabilityRuleModel.findOne({ doctorId: doctor._id })
+      .select('timezone')
+      .lean<{ timezone?: string }>();
+    const timezone =
+      rule?.timezone && isValidTimeZone(rule.timezone) ? rule.timezone : 'UTC';
+
+    const fromDt = startOfLocalDayUtc(from, timezone);
+    const toDt = endOfLocalDayUtc(to, timezone);
     const lowerBound = new Date(Math.max(fromDt.getTime(), Date.now()));
 
     const slots = await AvailabilitySlotModel.find({
@@ -126,9 +129,12 @@ doctorsRouter.get('/:doctorId/availability', async (req, res, next) => {
 
     return res.json({
       data: {
+        timezone,
         items: slots.map((s) => ({
           id: s._id.toString(),
-          startAt: s.startAt.toISOString()
+          startAt: s.startAt.toISOString(),
+          localDate: dateKeyInTimeZone(s.startAt, timezone),
+          timezone
         }))
       }
     });

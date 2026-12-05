@@ -13,6 +13,8 @@ export type User = {
 export type DoctorAvailabilityItem = {
   id: string;
   startAt: string;
+  localDate?: string;
+  timezone?: string;
 };
 
 export interface AuthContextType {

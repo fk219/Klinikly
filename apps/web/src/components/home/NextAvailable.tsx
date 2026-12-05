@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { isApiError } from '@app/shared';
+import { dateKeyInTimeZone, formatTimeInTimeZone, isApiError } from '@app/shared';
 import { apiGetDoctorAvailability, apiSearchDoctors } from '../../api/search';
 import { useAppointments } from '../../contexts/appointmentStore';
 import type { Doctor, DoctorAvailabilityItem } from '../../types';
@@ -9,8 +9,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const toDateKey = (date: Date) => date.toISOString().slice(0, 10);
 
-const formatSlotTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const formatSlotTime = (iso: string, timezone?: string) =>
+  formatTimeInTimeZone(iso, timezone ?? 'UTC');
 
 const formatDate = (dateKey: string) =>
   new Date(`${dateKey}T00:00:00Z`).toLocaleDateString('en-US', {
@@ -29,8 +29,8 @@ const NextAvailable = () => {
   const [range] = useState(() => {
     const now = new Date();
     return {
-      from: toDateKey(now),
-      to: toDateKey(new Date(now.getTime() + 7 * DAY_MS)),
+      from: toDateKey(new Date(now.getTime() - DAY_MS)),
+      to: toDateKey(new Date(now.getTime() + 8 * DAY_MS)),
     };
   });
 
@@ -83,7 +83,13 @@ const NextAvailable = () => {
   }, [range.from, range.to]);
 
   const dates = useMemo(() => {
-    const keys = Array.from(new Set(availability.map((slot) => slot.startAt.slice(0, 10)))).sort();
+    const keys = Array.from(
+      new Set(
+        availability.map(
+          (slot) => slot.localDate ?? dateKeyInTimeZone(slot.startAt, slot.timezone)
+        )
+      )
+    ).sort();
     return keys.slice(0, 4);
   }, [availability]);
 
@@ -98,7 +104,10 @@ const NextAvailable = () => {
   const selectedDoctor = doctors.find((doctor) => doctor.id === selectedDoctorId) ?? null;
   const selectedHospital = hospitals.find((hospital) => hospital.id === selectedDoctor?.hospitalId);
   const slots = availability
-    .filter((slot) => slot.startAt.slice(0, 10) === selectedDate)
+    .filter(
+      (slot) =>
+        (slot.localDate ?? dateKeyInTimeZone(slot.startAt, slot.timezone)) === selectedDate
+    )
     .slice(0, 3);
 
   const handleDoctorChange = async (doctorId: string) => {
@@ -237,7 +246,7 @@ const NextAvailable = () => {
                   >
                     <span className="flex items-center gap-3">
                       <span className="h-1.5 w-1.5 rounded-full bg-coral" aria-hidden="true" />
-                      <span className="font-mono text-sm tabular-nums text-ink">{formatSlotTime(slot.startAt)}</span>
+                      <span className="font-mono text-sm tabular-nums text-ink">{formatSlotTime(slot.startAt, slot.timezone)}</span>
                     </span>
                     <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted group-hover:text-pine">
                       Book slot

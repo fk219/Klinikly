@@ -54,6 +54,7 @@ export type Appointment = {
   doctorId: string;
   patientUserId: string;
   slotStartAt: string;
+  timezone: string;
   reason: string;
   status: AppointmentStatus;
   createdAt: string;
@@ -67,6 +68,7 @@ export type WaitlistEntry = {
   doctorId: string;
   patientUserId: string;
   reason: string;
+  timezone: string;
   preferredFrom: string | null;
   preferredTo: string | null;
   status: WaitlistStatus;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
-import { isApiError } from '@app/shared';
+import { dateKeyInTimeZone, formatTimeInTimeZone, isApiError } from '@app/shared';
 import { apiGetDoctorAvailability, apiSearchDoctors, apiSearchHospitals } from '../../api/search';
 import type { Doctor, DoctorAvailabilityItem } from '../../types';
 
@@ -11,8 +11,8 @@ const MAX_DAYS = 4;
 
 const toDateKey = (date: Date) => date.toISOString().slice(0, 10);
 
-const formatTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const formatTime = (iso: string, timezone?: string) =>
+  formatTimeInTimeZone(iso, timezone ?? 'UTC');
 
 const formatWeekday = (dateKey: string) =>
   new Date(`${dateKey}T00:00:00Z`).toLocaleDateString('en-US', {
@@ -40,7 +40,11 @@ type BoardState =
 
 const buildBoard = (doctors: Doctor[], availabilityByDoctor: DoctorAvailabilityItem[][], hospitals: { id: string; name: string }[]): BoardState => {
   const allDates = Array.from(
-    new Set(availabilityByDoctor.flat().map((slot) => slot.startAt.slice(0, 10)))
+    new Set(
+      availabilityByDoctor
+        .flat()
+        .map((slot) => slot.localDate ?? dateKeyInTimeZone(slot.startAt, slot.timezone))
+    )
   ).sort();
 
   if (allDates.length === 0) return { status: 'empty' };
@@ -56,7 +60,11 @@ const buildBoard = (doctors: Doctor[], availabilityByDoctor: DoctorAvailabilityI
       hospitalName: hospital?.name ?? 'Independent practice',
       cells: dates.map((date) => ({
         date,
-        slot: slots.find((slot) => slot.startAt.slice(0, 10) === date) ?? null,
+        slot:
+          slots.find(
+            (slot) =>
+              (slot.localDate ?? dateKeyInTimeZone(slot.startAt, slot.timezone)) === date
+          ) ?? null,
       })),
     };
   });
@@ -71,8 +79,8 @@ const ClinicBoard = () => {
   const range = useMemo(() => {
     const now = new Date();
     return {
-      from: toDateKey(now),
-      to: toDateKey(new Date(now.getTime() + 7 * DAY_MS)),
+      from: toDateKey(new Date(now.getTime() - DAY_MS)),
+      to: toDateKey(new Date(now.getTime() + 8 * DAY_MS)),
     };
   }, []);
 
@@ -214,9 +222,9 @@ const ClinicBoard = () => {
                       <Link
                         to={`/booking/${row.doctor.id}?slot=${encodeURIComponent(cell.slot.startAt)}`}
                         className="clinic-slot"
-                        aria-label={`Book ${row.doctor.name} on ${formatWeekday(cell.date)} ${formatDay(cell.date)} at ${formatTime(cell.slot.startAt)}`}
+                        aria-label={`Book ${row.doctor.name} on ${formatWeekday(cell.date)} ${formatDay(cell.date)} at ${formatTime(cell.slot.startAt, cell.slot.timezone)}`}
                       >
-                        <span className="clinic-slot-time">{formatTime(cell.slot.startAt)}</span>
+                        <span className="clinic-slot-time">{formatTime(cell.slot.startAt, cell.slot.timezone)}</span>
                         <span className="clinic-slot-cta">Book</span>
                       </Link>
                     ) : (
@@ -261,12 +269,12 @@ const ClinicBoard = () => {
                         <Link
                           to={`/booking/${row.doctor.id}?slot=${encodeURIComponent(cell.slot.startAt)}`}
                           className="clinic-mobile-slot"
-                          aria-label={`Book ${row.doctor.name} on ${formatWeekday(cell.date)} ${formatDay(cell.date)} at ${formatTime(cell.slot.startAt)}`}
+                          aria-label={`Book ${row.doctor.name} on ${formatWeekday(cell.date)} ${formatDay(cell.date)} at ${formatTime(cell.slot.startAt, cell.slot.timezone)}`}
                         >
                           <span>
                             {formatWeekday(cell.date)} {formatDay(cell.date)}
                           </span>
-                          <strong>{formatTime(cell.slot.startAt)}</strong>
+                          <strong>{formatTime(cell.slot.startAt, cell.slot.timezone)}</strong>
                           <em>Book</em>
                         </Link>
                       ) : (

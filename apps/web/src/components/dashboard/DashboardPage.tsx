@@ -6,14 +6,24 @@ import { useAuth } from '../../contexts/authStore';
 import { useAppointments } from '../../contexts/appointmentStore';
 import { Appointment, Doctor } from '../../types';
 
-const formatDateParts = (value: string) => {
+const formatDateParts = (value: string, timezone = 'UTC') => {
   const date = new Date(value);
   return {
-    weekday: date.toLocaleDateString('en-US', { weekday: 'short' }),
-    day: date.toLocaleDateString('en-US', { day: '2-digit' }),
-    month: date.toLocaleDateString('en-US', { month: 'short' }),
-    full: date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }),
-    time: date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+    weekday: date.toLocaleDateString('en-US', { weekday: 'short', timeZone: timezone }),
+    day: date.toLocaleDateString('en-US', { day: '2-digit', timeZone: timezone }),
+    month: date.toLocaleDateString('en-US', { month: 'short', timeZone: timezone }),
+    full: date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: timezone
+    }),
+    time: date.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZone: timezone
+    })
   };
 };
 
@@ -151,7 +161,7 @@ export const DashboardPage: FC = () => {
   const AppointmentRow: FC<{ appointment: Appointment }> = ({ appointment }) => {
     const doctorEntry = doctorMap[appointment.doctorId];
     const isUpcoming = new Date(appointment.slotStartAt) > now && appointment.status === 'scheduled';
-    const date = formatDateParts(appointment.slotStartAt);
+    const date = formatDateParts(appointment.slotStartAt, appointment.timezone);
 
     if (doctorEntry === 'loading') {
       return (
@@ -347,7 +357,7 @@ export const DashboardPage: FC = () => {
                           <p className="text-sm text-ink">{doctorName}</p>
                           <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                             {isOffered
-                              ? `Offered ${formatDateParts(entry.offeredSlotStartAt!).full} at ${formatDateParts(entry.offeredSlotStartAt!).time}`
+                              ? `Offered ${formatDateParts(entry.offeredSlotStartAt!, entry.timezone).full} at ${formatDateParts(entry.offeredSlotStartAt!, entry.timezone).time}`
                               : `Waiting · ${entry.reason}`}
                           </p>
                         </div>

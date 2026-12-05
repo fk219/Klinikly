@@ -76,8 +76,10 @@ export const AppointmentsPage: FC = () => {
 
   const doctorName = (id: string) => doctors.find(d => d.id === id)?.name ?? id.slice(-6);
 
-  const formatDate = (s: string) => new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const formatTime = (s: string) => new Date(s).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+  const formatDate = (s: string, timezone = 'UTC') =>
+    new Date(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: timezone });
+  const formatTime = (s: string, timezone = 'UTC') =>
+    new Date(s).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: timezone });
 
   const statusBadge = (s: string): 'green' | 'red' | 'gray' =>
     s === 'scheduled' ? 'green' : s === 'cancelled' ? 'red' : 'gray';
@@ -143,8 +145,8 @@ export const AppointmentsPage: FC = () => {
                   <tr key={appt.id} className="hover:bg-stone/40 transition-colors">
                     <td className="px-5 py-4 font-medium text-ink">{doctorName(appt.doctorId)}</td>
                     <td className="px-5 py-4 text-muted whitespace-nowrap">
-                      {formatDate(appt.slotStartAt)}<br />
-                      <span className="text-xs text-muted">{formatTime(appt.slotStartAt)}</span>
+                      {formatDate(appt.slotStartAt, appt.timezone)}<br />
+                      <span className="text-xs text-muted">{formatTime(appt.slotStartAt, appt.timezone)}</span>
                     </td>
                     <td className="px-5 py-4 text-muted max-w-xs">
                       <p className="truncate">{appt.reason}</p>

@@ -39,7 +39,7 @@ A patient may send an `idempotencyKey` with a booking. The appointment collectio
 
 ### Reschedule reserves, moves, then releases
 
-Reschedule claims the new slot with the same conditional update, moves the appointment using an optimistic guard on the old start time, then releases the old slot. If the move fails, the new reservation is released. This is written to avoid a double-booked slot, but it is not one MongoDB transaction.
+Reschedule reserves the new slot, moves the appointment with an optimistic guard on the old start time, and releases the old slot inside a MongoDB transaction when the deployment supports one. A standalone test database falls back to conditional writes and explicitly releases the new reservation if the move fails.
 
 ### Waitlist offers are time-limited
 

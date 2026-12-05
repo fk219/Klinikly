@@ -8,6 +8,7 @@ export type WaitlistEntryDoc = {
   doctorId: mongoose.Types.ObjectId;
   patientUserId: mongoose.Types.ObjectId;
   reason: string;
+  timezone: string;
   preferredFrom?: Date | null;
   preferredTo?: Date | null;
   status: WaitlistStatus;
@@ -24,6 +25,7 @@ const waitlistSchema = new Schema<WaitlistEntryDoc>(
     doctorId: { type: Schema.Types.ObjectId, ref: 'Doctor', required: true, index: true },
     patientUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     reason: { type: String, required: true, trim: true, maxlength: 500 },
+    timezone: { type: String, required: true, default: 'UTC' },
     preferredFrom: { type: Date, default: null },
     preferredTo: { type: Date, default: null },
     status: {
