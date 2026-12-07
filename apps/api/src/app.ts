@@ -20,9 +20,19 @@ import { hospitalsRouter } from './routes/hospitals.js';
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 20,
+  skip: () => process.env.NODE_ENV === 'test',
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: { code: 'RATE_LIMITED', message: 'Too many requests, please try again later.' } }
+});
+
+const bookingLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  max: 30,
+  skip: () => process.env.NODE_ENV === 'test',
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: { code: 'RATE_LIMITED', message: 'Too many booking changes. Try again shortly.' } }
 });
 
 const allowedOrigins = env.CORS_ORIGIN?.split(',')
@@ -31,6 +41,7 @@ const allowedOrigins = env.CORS_ORIGIN?.split(',')
 
 export const createApp = () => {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(helmet());
   app.use(
@@ -51,7 +62,7 @@ export const createApp = () => {
   app.use('/auth', authRouter);
   app.use('/hospitals', hospitalsRouter);
   app.use('/doctors', doctorsRouter);
-  app.use('/appointments', appointmentsRouter);
+  app.use('/appointments', bookingLimiter, appointmentsRouter);
   app.use('/me', meRouter);
   app.use('/admin', adminDoctorsRouter);
   app.use('/admin', adminAvailabilityRouter);
