@@ -8,6 +8,14 @@
 
 Klinikly is a multi-tenant hospital appointment platform. Patients compare specialists, see availability generated from real hospital schedules, and claim a slot that can only be booked once. Hospital administrators manage their own doctors, weekly schedules, slots, and appointment records, and cannot see another hospital's data. Part of [Furqan Khan's portfolio](https://furqankhan.dev).
 
+## Review this project
+
+- [Case study](docs/case-study.md): problem, constraints, architecture, concurrency, trade-offs.
+- [Architecture](docs/architecture.svg): patient web, hospital portal, API, slot generation, outbox, and database.
+- [90-second walkthrough](docs/walkthrough.md): the exact patient and admin demo path.
+- [Security and performance pass](docs/security-performance.md): tenant isolation, refresh rotation, rate limits, indexes, and live LCP.
+- [CI](https://github.com/fk219/Klinikly/actions/workflows/ci.yml): 34 API tests plus the Playwright booking flow.
+
 The landing page is a working timetable, not a marketing hero: the next four open days are columns, doctors are rows, and every open cell books the exact seeded slot from a live availability read.
 
 **Live:** https://klinikly.furqankhan.dev · **Hospital portal:** https://klinikly-admin.furqankhan.dev · **Source:** https://github.com/fk219/Klinikly · **Case study:** https://furqankhan.dev

@@ -1,0 +1,9 @@
+flowchart LR
+  P[Patient web<br/>Vite + React] -->|Bearer + refresh cookie| API[Express API]
+  H[Hospital portal<br/>Vite + React] -->|Bearer + refresh cookie| API
+  API --> DB[(MongoDB<br/>tenant + unique indexes)]
+  API --> G[Slot generator<br/>weekly rules]
+  API --> AUD[Audit log]
+  API --> OUT[Outbox worker]
+  OUT --> EM[Resend email]
+  OUT --> SMS[SMS webhook]
