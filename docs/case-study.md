@@ -4,6 +4,15 @@
 
 ![Architecture](architecture.svg)
 
+| Proof | Where |
+|---|---|
+| Live patient site | https://klinikly.furqankhan.dev |
+| Live hospital portal | https://klinikly-admin.furqankhan.dev |
+| Demo patient | `patient@klinikly.example` / `Patient123!` |
+| Demo hospital admin | `admin@city-care-hospital.example.com` / `Admin123!` |
+| Tests | 34 API tests + 1 Playwright booking flow; `cd apps/api && npm test` |
+| CI | https://github.com/fk219/Klinikly/actions/workflows/ci.yml |
+
 ## Problem
 
 A hospital group needs a patient booking flow and a tenant-scoped admin portal. Patients should see real availability, book a slot, cancel, reschedule, or join a waitlist. Each hospital administrator must see only their own hospital's doctors, schedules, appointments, and audit trail. Two patients can try to book the same slot at the same time, and a client can retry a booking after a timeout.
