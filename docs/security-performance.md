@@ -53,6 +53,10 @@ Build output:
 
 The two frontends are separate static builds, so neither ships the other's screens.
 
+## Cold start
+
+The free-tier API can take up to a minute to wake. `/health/ready` returns 503 until MongoDB is reachable. If the portal loads with an empty tenant after a long idle, sign out and sign in once after the wake; the seeded doctors and appointments then load from the same API.
+
 ## Findings
 
 - **Fixed in this pass:** booking writes had no dedicated rate limit; auth did.
