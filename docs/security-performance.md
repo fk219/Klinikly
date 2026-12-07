@@ -15,6 +15,7 @@ Scope: patient booking, cancellation, reschedule, waitlist, and hospital-admin a
 
 - Auth: 20 requests / 15 minutes per IP.
 - Booking, cancellation, reschedule, and waitlist writes: 30 requests / 10 minutes per IP (added in this pass).
+- Live check: `POST /auth/login` returns `ratelimit-limit: 20`.
 - `trust proxy` is set so the limiter sees the client IP behind Render/Vercel.
 - Zod validates every request body, query, and route parameter on the reviewed routes.
 - JSON bodies are capped at 1 MB.
