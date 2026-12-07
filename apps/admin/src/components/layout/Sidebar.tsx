@@ -126,7 +126,7 @@ export const Sidebar: FC<{ isOpen: boolean; setIsOpen: (open: boolean) => void }
                       to={to}
                       end={end}
                       onClick={close}
-                      className={({ isActive }) =>
+                      className={({ isActive }: { isActive: boolean }) =>
                         `group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors ${
                           isActive
                             ? 'bg-sage font-semibold text-ink shadow-[0_12px_30px_-20px_rgba(0,0,0,0.8)]'
