@@ -1,0 +1,1004 @@
+{
+  "ok": false,
+  "strict": false,
+  "browserSkipped": false,
+  "lint": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 17,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "missing_gsap_script",
+        "severity": "error",
+        "message": "Composition uses GSAP but no GSAP script is loaded. The animation will not run.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Add <script src=\"https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js\"></script> before your animation script."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 6: assets/sfx/tick-soft.ogg at 4.2-4.6s and assets/music/happy-beats-business-moves-vol-10-by-ende-dot-app.mp3 at 0-18.8s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 7: assets/sfx/click-a.ogg at 6.15-6.55s and assets/voiceover.wav at 0-18.2s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "duplicate_audio_track",
+        "severity": "warning",
+        "message": "Audible clips overlap on Studio track 7: assets/sfx/click-b.ogg at 9.42-9.82s and assets/voiceover.wav at 0-18.2s. Both play at once whatever their track (the render mixes every audible clip; data-track-index only picks the Studio lane), and Studio draws them over each other in that lane.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "If both should sound (a whoosh into a hit), give one its own data-track-index; the mix does not change. If one is a leftover duplicate, remove it or move it so the windows do not overlap."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 5 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\captions.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s1-hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s2-chip1\"> has data-start=\"0.75\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s2-chip1",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s2-rail.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"0.75\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s2-chip2\"> has data-start=\"1.2\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s2-chip2",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s2-rail.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"1.2\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s2-click\"> has data-start=\"3.15\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s2-click",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s2-rail.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"3.15\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s2-rail.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s3-land-a\"> has data-start=\"1.42\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s3-land-a",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s3-race.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"1.42\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s3-land-b\"> has data-start=\"1.92\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s3-land-b",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s3-race.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"1.92\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 6 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s3-race.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s4-t1\"> has data-start=\"0.28\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s4-t1",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s4-trust.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"0.28\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s4-t2\"> has data-start=\"0.78\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s4-t2",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s4-trust.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"0.78\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s4-t3\"> has data-start=\"1.28\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s4-t3",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s4-trust.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"1.28\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "nested_media_start_basis_ambiguous",
+        "severity": "warning",
+        "message": "<audio id=\"s5-land\"> has data-start=\"0.35\" inside a sub-composition. Nested media timing is local to its composition by default; a nonzero value can be confused with a legacy root-global timestamp.",
+        "selector": "#s5-land",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s5-outro.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Keep data-start=\"0.35\" if it is composition-local. If this is a legacy root-global timestamp, add data-hf-media-start-basis=\"global\"; otherwise convert it to local time by subtracting the host start."
+      },
+      {
+        "code": "timeline_track_too_dense",
+        "severity": "warning",
+        "message": "This HTML file has 4 timed elements. Smaller sub-compositions keep timelines easier to read, iterate on, and diff.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "E:\\FKodeLabs\\Portfolio Projects\\Klinikly\\brag-output\\composition\\compositions\\s5-outro.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0,
+        "fixHint": "Move coherent scene groups into smaller .html files and mount them from the parent with data-composition-src so the timeline stays easier to inspect, revise, and validate."
+      }
+    ],
+    "filesScanned": 7
+  },
+  "runtime": {
+    "ok": false,
+    "errorCount": 1,
+    "warningCount": 6,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "page_error",
+        "severity": "error",
+        "message": "Cannot read properties of undefined (reading 'timeline')",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "18.8",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"s2-chip1\" is 0.06s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.06s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "18.8",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"s2-chip2\" is 0.06s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.06s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "18.8",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"s2-click\" is 0.06s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.06s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "18.8",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"s3-land-a\" is 0.06s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.06s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "18.8",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"s3-land-b\" is 0.30s but its slot (data-duration) is 0.40s — the slot is shortened to the media length when rendered. Set data-duration to ~0.30s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "18.8",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      },
+      {
+        "code": "clip_media_fit",
+        "severity": "warning",
+        "message": "Audio \"s5-land\" is 0.12s but its slot (data-duration) is 0.50s — the slot is shortened to the media length when rendered. Set data-duration to ~0.12s if that isn't intended.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {
+          "data-composition-id": "main",
+          "data-start": "0",
+          "data-duration": "18.8",
+          "data-width": "1920",
+          "data-height": "1080"
+        },
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 1920,
+          "height": 1080
+        },
+        "time": 0
+      }
+    ]
+  },
+  "layout": {
+    "ok": false,
+    "errorCount": 2,
+    "warningCount": 0,
+    "infoCount": 2,
+    "findings": [
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.489,
+        "selector": "#s3-chip > span:nth-of-type(1)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 693,
+          "top": 425,
+          "right": 825,
+          "bottom": 482,
+          "width": 132,
+          "height": 57
+        },
+        "containerSelector": "#s3-chip-won > span:nth-of-type(1)",
+        "text": "09:30",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3-race.html",
+        "bbox": {
+          "x": 693,
+          "y": 425,
+          "width": 132,
+          "height": 57
+        },
+        "firstSeen": 9.587,
+        "lastSeen": 11.579,
+        "occurrences": 18,
+        "heldMs": 1992.000000000001,
+        "times": [
+          9.587,
+          9.711,
+          9.836,
+          9.96,
+          10.085,
+          10.209,
+          10.334,
+          10.458,
+          10.583,
+          10.707,
+          10.832,
+          10.956,
+          11.081,
+          11.205,
+          11.33,
+          11.454,
+          11.489,
+          11.579
+        ]
+      },
+      {
+        "code": "content_overlap",
+        "severity": "error",
+        "time": 11.489,
+        "selector": "#s3-chip > span:nth-of-type(2)",
+        "message": "Two text blocks overlap and may render unreadable.",
+        "rect": {
+          "left": 1124.45,
+          "top": 439,
+          "right": 1333,
+          "bottom": 468,
+          "width": 208.55,
+          "height": 29
+        },
+        "containerSelector": "#s3-chip-won > span:nth-of-type(2)",
+        "text": "Dr. Sarah Johnson",
+        "fixHint": "Give each block its own zone, or put data-layout-allow-overlap on the text or on a container inside the scene. A marker on the scene root does not apply. Decoration nobody needs to read can take data-layout-ignore.",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3-race.html",
+        "bbox": {
+          "x": 1124.45,
+          "y": 439,
+          "width": 208.55,
+          "height": 29
+        },
+        "firstSeen": 9.587,
+        "lastSeen": 11.579,
+        "occurrences": 18,
+        "heldMs": 1992.000000000001,
+        "times": [
+          9.587,
+          9.711,
+          9.836,
+          9.96,
+          10.085,
+          10.209,
+          10.334,
+          10.458,
+          10.583,
+          10.707,
+          10.832,
+          10.956,
+          11.081,
+          11.205,
+          11.33,
+          11.454,
+          11.489,
+          11.579
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 11.489,
+        "selector": "#s3-chip > span:nth-of-type(1)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 693,
+          "top": 425,
+          "right": 825,
+          "bottom": 482,
+          "width": 132,
+          "height": 57
+        },
+        "containerSelector": "#s3-chip-won",
+        "text": "09:30",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 8.2,
+          "end": 11.6
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3-race.html",
+        "bbox": {
+          "x": 693,
+          "y": 425,
+          "width": 132,
+          "height": 57
+        },
+        "firstSeen": 11.489,
+        "lastSeen": 11.489,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          11.489
+        ]
+      },
+      {
+        "code": "text_occluded",
+        "severity": "info",
+        "time": 11.489,
+        "selector": "#s3-chip > span:nth-of-type(2)",
+        "message": "Text is hidden beneath an opaque element.",
+        "rect": {
+          "left": 1124.45,
+          "top": 439,
+          "right": 1333,
+          "bottom": 468,
+          "width": 208.55,
+          "height": 29
+        },
+        "containerSelector": "#s3-chip-won",
+        "text": "Dr. Sarah Johnson",
+        "fixHint": "Give the text its own zone, raise its stacking order above the covering element, or mark intentional layering with data-layout-allow-occlusion.",
+        "coveredFraction": 1,
+        "lifetime": {
+          "start": 8.2,
+          "end": 11.6
+        },
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3-race.html",
+        "bbox": {
+          "x": 1124.45,
+          "y": 439,
+          "width": 208.55,
+          "height": 29
+        },
+        "firstSeen": 11.489,
+        "lastSeen": 11.489,
+        "occurrences": 1,
+        "heldMs": 0,
+        "times": [
+          11.489
+        ]
+      }
+    ],
+    "duration": 18.8,
+    "samples": [
+      1.044,
+      3.133,
+      5.222,
+      7.311,
+      9.4,
+      11.489,
+      13.578,
+      15.667,
+      17.756
+    ],
+    "transitionSamples": [],
+    "transitionSamplesDropped": 0,
+    "tolerance": 2,
+    "totalIssueCount": 4,
+    "truncated": false,
+    "faceCheck": {
+      "ran": true,
+      "candidates": 0,
+      "faces": 0
+    }
+  },
+  "motion": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": [],
+    "enabled": false,
+    "samples": 0
+  },
+  "contrast": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 3,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.85:1; WCAG AA requires 4.5:1.",
+        "text": "Cardiology",
+        "fg": "rgb(194,106,74)",
+        "bg": "rgb(255,255,255)",
+        "ratio": 3.85,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(177,97,68)",
+        "large": false,
+        "selector": "div > div:nth-of-type(2) > div > div:nth-of-type(2) > div > div > p:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s2-rail.html",
+        "bbox": {
+          "x": 199,
+          "y": 553,
+          "width": 560,
+          "height": 27
+        },
+        "time": 5.222,
+        "times": [
+          5.222
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.27:1; WCAG AA requires 4.5:1.",
+        "text": "Available",
+        "fg": "rgb(136,144,142)",
+        "bg": "rgb(255,255,255)",
+        "ratio": 3.27,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(113,120,118)",
+        "large": false,
+        "selector": "div > div:nth-of-type(2) > div > div:nth-of-type(3) > div > div:nth-of-type(1) > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s2-rail.html",
+        "bbox": {
+          "x": 1555.609375,
+          "y": 341,
+          "width": 133.390625,
+          "height": 24
+        },
+        "time": 5.222,
+        "times": [
+          5.222
+        ]
+      },
+      {
+        "code": "contrast_aa_failure",
+        "severity": "warning",
+        "message": "Contrast is 3.23:1; WCAG AA requires 4.5:1.",
+        "text": "Available",
+        "fg": "rgb(132,140,137)",
+        "bg": "rgb(247,248,246)",
+        "ratio": 3.23,
+        "requiredRatio": 4.5,
+        "suggestedColor": "rgb(109,115,113)",
+        "large": false,
+        "selector": "div > div:nth-of-type(2) > div > div:nth-of-type(3) > div > div:nth-of-type(3) > span:nth-of-type(2)",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s2-rail.html",
+        "bbox": {
+          "x": 1555.609375,
+          "y": 605,
+          "width": 133.390625,
+          "height": 24
+        },
+        "time": 5.222,
+        "times": [
+          5.222
+        ]
+      }
+    ],
+    "enabled": true,
+    "samples": [
+      1.044,
+      5.222,
+      9.4,
+      13.578,
+      17.756
+    ],
+    "checked": 25,
+    "passed": 22
+  },
+  "craft": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 5,
+    "infoCount": 0,
+    "findings": [
+      {
+        "code": "first_frame_empty",
+        "severity": "warning",
+        "message": "Frame 0 shows only the background, and the first frame is the thumbnail on social players: have the title or key image already on screen at 0 s instead of entering from nothing; see references/review.md.",
+        "selector": "[data-composition-id]",
+        "dataAttributes": {},
+        "sourceFile": "index.html",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 0,
+          "height": 0
+        },
+        "time": 0
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 2 text elements stay under it for 0.5 s or more, the smallest \"Appointments · Multi-tenant care\" at 16 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Appointments · Multi-tenant care",
+        "selector": "#s1-kicker",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s1-hook.html",
+        "bbox": {
+          "x": 0,
+          "y": 16,
+          "width": 248.61,
+          "height": 20
+        },
+        "time": 0.249,
+        "times": [
+          0.249,
+          1.743
+        ],
+        "fontPx": 16,
+        "floorPx": 28,
+        "seconds": 2.864,
+        "elements": [
+          {
+            "selector": "#s1-kicker",
+            "text": "Appointments · Multi-tenant care",
+            "fontPx": 16,
+            "time": 0.249,
+            "seconds": 2.864
+          },
+          {
+            "selector": "#s1-sub",
+            "text": "A hospital appointment platform, not a request form.",
+            "fontPx": 16,
+            "time": 1.743,
+            "seconds": 1.37
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 5 text elements stay under it for 0.5 s or more, the smallest \"The booking rail · Generated availabi...\" at 16 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "The booking rail · Generated availability",
+        "selector": "#s2-kicker",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s2-rail.html",
+        "bbox": {
+          "x": 0,
+          "y": 16,
+          "width": 298.5,
+          "height": 20
+        },
+        "time": 3.237,
+        "times": [
+          3.237,
+          3.237,
+          3.237,
+          3.611,
+          3.611
+        ],
+        "fontPx": 16,
+        "floorPx": 28,
+        "seconds": 4.732,
+        "elements": [
+          {
+            "selector": "#s2-kicker",
+            "text": "The booking rail · Generated availability",
+            "fontPx": 16,
+            "time": 3.237,
+            "seconds": 4.732
+          },
+          {
+            "selector": "#s2-slot-a > span:nth-of-type(2)",
+            "text": "Available",
+            "fontPx": 19,
+            "time": 3.611,
+            "seconds": 4.482
+          },
+          {
+            "selector": "#s2-slot-b > span:nth-of-type(2)",
+            "text": "Claimed · You",
+            "fontPx": 19,
+            "time": 3.611,
+            "seconds": 4.482
+          },
+          {
+            "selector": "p.s2-doc-spec",
+            "text": "Cardiology",
+            "fontPx": 20,
+            "time": 3.237,
+            "seconds": 4.856
+          },
+          {
+            "selector": "p.s2-doc-meta",
+            "text": "Consultation ₹200 · 15 years · MD, Harvard",
+            "fontPx": 24,
+            "time": 3.237,
+            "seconds": 4.856
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, the smallest \"Two patients. One slot.\" at 16 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Two patients. One slot.",
+        "selector": "#s3-kicker",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s3-race.html",
+        "bbox": {
+          "x": 0,
+          "y": 16,
+          "width": 172.97,
+          "height": 20
+        },
+        "time": 8.217,
+        "times": [
+          8.217,
+          8.217,
+          9.587
+        ],
+        "fontPx": 16,
+        "floorPx": 28,
+        "seconds": 3.487,
+        "elements": [
+          {
+            "selector": "#s3-kicker",
+            "text": "Two patients. One slot.",
+            "fontPx": 16,
+            "time": 8.217,
+            "seconds": 3.487
+          },
+          {
+            "selector": "#s3-chip > span:nth-of-type(2)",
+            "text": "Dr. Sarah Johnson",
+            "fontPx": 24,
+            "time": 8.217,
+            "seconds": 3.487
+          },
+          {
+            "selector": "#s3-chip-won > span:nth-of-type(2)",
+            "text": "Confirmed · Patient A",
+            "fontPx": 24,
+            "time": 9.587,
+            "seconds": 2.117
+          }
+        ]
+      },
+      {
+        "code": "text_below_floor",
+        "severity": "warning",
+        "message": "Type floor is 28 px (2.6% of the 1080 px short side, what a phone can read) and 3 text elements stay under it for 0.5 s or more, the smallest \"Care,\" at 16 px: set reading text to at least 28 px, or put data-layout-ignore on text that is texture rather than reading; see references/look.md.",
+        "text": "Care,",
+        "selector": "#s5-tag",
+        "dataAttributes": {},
+        "sourceFile": "compositions/s5-outro.html",
+        "bbox": {
+          "x": 0,
+          "y": 81.88,
+          "width": 44.88,
+          "height": 20
+        },
+        "time": 15.189,
+        "times": [
+          15.189,
+          15.189,
+          15.936
+        ],
+        "fontPx": 16,
+        "floorPx": 28,
+        "seconds": 3.611,
+        "elements": [
+          {
+            "selector": "#s5-tag",
+            "text": "Care,",
+            "fontPx": 16,
+            "time": 15.189,
+            "seconds": 3.611
+          },
+          {
+            "selector": "#s5-tag > em:nth-of-type(1)",
+            "text": "scheduled.",
+            "fontPx": 16,
+            "time": 15.189,
+            "seconds": 3.611
+          },
+          {
+            "selector": "#s5-links",
+            "text": "klinikly.furqankhan.dev · Atomic booking · Multi-tenant",
+            "fontPx": 16,
+            "time": 15.936,
+            "seconds": 2.864
+          }
+        ]
+      }
+    ],
+    "enabled": true,
+    "step": 0.125,
+    "samples": 151
+  },
+  "audio": {
+    "ok": true,
+    "errorCount": 0,
+    "warningCount": 0,
+    "infoCount": 0,
+    "findings": []
+  },
+  "hdr": {
+    "autoPromotion": null,
+    "inspection": "available"
+  },
+  "snapshots": {
+    "enabled": false,
+    "files": [],
+    "times": [],
+    "findingFiles": []
+  }
+}

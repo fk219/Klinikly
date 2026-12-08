@@ -1,0 +1,68 @@
+﻿<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .cap {
+      position: absolute;
+      left: 120px;
+      bottom: 84px;
+      background: rgba(16, 32, 28, 0.82);
+      color: #f2f4f0;
+      font-family: "Inter", sans-serif;
+      font-weight: 600;
+      font-size: 30px;
+      line-height: 1;
+      padding: 20px 30px;
+      border-radius: 10px;
+    }
+    .cap--onpine {
+      background: rgba(242, 244, 240, 0.16);
+      color: #f2f4f0;
+      border: 1px solid rgba(242, 244, 240, 0.22);
+    }
+  </style>
+
+  <div id="root" data-composition-id="caps" data-width="1920" data-height="1080">
+    <div id="cap-1" class="clip" data-start="0.8" data-duration="2.0" data-track-index="2">
+      <p id="cap1-text" class="cap cap--onpine">Real availability. Not request forms.</p>
+    </div>
+    <div id="cap-2" class="clip" data-start="3.4" data-duration="3.0" data-track-index="2">
+      <p id="cap2-text" class="cap">Claim a slot.</p>
+    </div>
+    <div id="cap-3" class="clip" data-start="7.2" data-duration="3.8" data-track-index="2">
+      <p id="cap3-text" class="cap">Exactly one booking wins.</p>
+    </div>
+    <div id="cap-4" class="clip" data-start="11.8" data-duration="2.0" data-track-index="2">
+      <p id="cap4-text" class="cap">Scoped Â· Rotated Â· Audited</p>
+    </div>
+    <div id="cap-5" class="clip" data-start="14.4" data-duration="3.4" data-track-index="2">
+      <p id="cap5-text" class="cap cap--onpine">Care, scheduled.</p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    const entries = [
+      ["#cap1-text", 0.8],
+      ["#cap2-text", 3.4],
+      ["#cap3-text", 7.2],
+      ["#cap4-text", 11.8],
+      ["#cap5-text", 14.4]
+    ];
+    entries.forEach(([sel, at]) => {
+      tl.fromTo(
+        sel,
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" },
+        at
+      );
+    });
+    window.__timelines["caps"] = tl;
+  </script>
+</template>
+

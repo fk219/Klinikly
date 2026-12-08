@@ -1,0 +1,103 @@
+﻿<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #1f4d43;
+      font-family: "Inter", sans-serif;
+      color: #f2f4f0;
+      overflow: hidden;
+    }
+    .s5-name {
+      position: absolute;
+      left: 110px;
+      top: 380px;
+      font-family: "Playfair Display", serif;
+      font-weight: 500;
+      font-size: 150px;
+      line-height: 1;
+      letter-spacing: -0.01em;
+    }
+    .s5-tag {
+      position: absolute;
+      left: 116px;
+      top: 580px;
+      font-family: "Playfair Display", serif;
+      font-style: italic;
+      font-size: 66px;
+      color: #f2f4f0;
+    }
+    .s5-tag em {
+      color: #e7b090;
+      font-style: italic;
+    }
+    .s5-dot {
+      position: absolute;
+      left: 592px;
+      top: 486px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #c26a4a;
+    }
+    .s5-links {
+      position: absolute;
+      left: 120px;
+      top: 720px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.1em;
+      color: rgba(242, 244, 240, 0.68);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s5" data-width="1920" data-height="1080">
+    <div id="s5-name-clip" class="clip" data-start="0.2" data-duration="4.0" data-track-index="2">
+      <h1 id="s5-name" class="s5-name">Klinikly</h1>
+    </div>
+    <div id="s5-dot-clip" class="clip" data-start="0.95" data-duration="3.25" data-track-index="2">
+      <span id="s5-dot" class="s5-dot" data-layout-ignore></span>
+    </div>
+    <div id="s5-tag-clip" class="clip" data-start="1.15" data-duration="3.05" data-track-index="2">
+      <p id="s5-tag" class="s5-tag">Care, <em>scheduled.</em></p>
+    </div>
+    <div id="s5-links-clip" class="clip" data-start="1.9" data-duration="2.3" data-track-index="2">
+      <p id="s5-links" class="s5-links">klinikly.furqankhan.dev · Atomic booking · Multi-tenant</p>
+    </div>
+
+    <!-- SFX: low logo landing -->
+    <audio id="s5-land" data-start="0.35" data-duration="0.12" data-track-index="8" data-volume="0.5" src="assets/sfx/logo-land.ogg"></audio>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo(
+      "#s5-name",
+      { opacity: 0, filter: "blur(12px)", y: 22 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.6, ease: "power4.out" },
+      0.2
+    );
+    tl.fromTo(
+      "#s5-dot",
+      { opacity: 0, scale: 0.4 },
+      { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2.2)" },
+      0.95
+    );
+    tl.fromTo(
+      "#s5-tag",
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.55, ease: "power3.out" },
+      1.15
+    );
+    tl.fromTo(
+      "#s5-links",
+      { opacity: 0, y: 14 },
+      { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+      1.9
+    );
+    window.__timelines["s5"] = tl;
+  </script>
+</template>
+

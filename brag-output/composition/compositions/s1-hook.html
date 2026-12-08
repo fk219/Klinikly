@@ -1,0 +1,103 @@
+﻿<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #1f4d43;
+      font-family: "Inter", sans-serif;
+      color: #f2f4f0;
+      overflow: hidden;
+    }
+    .s1-kicker {
+      position: absolute;
+      top: 72px;
+      left: 120px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: rgba(242, 244, 240, 0.66);
+    }
+    .s1-word {
+      position: absolute;
+      left: 110px;
+      top: 328px;
+      font-family: "Playfair Display", Georgia, serif;
+      font-weight: 500;
+      font-size: 300px;
+      line-height: 1;
+      letter-spacing: -0.015em;
+      color: #f2f4f0;
+    }
+    .s1-dot {
+      position: absolute;
+      left: 1006px;
+      top: 566px;
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #c26a4a;
+    }
+    .s1-sub {
+      position: absolute;
+      left: 120px;
+      top: 800px;
+      font-family: "Inter", sans-serif;
+      font-weight: 400;
+      font-size: 30px;
+      color: rgba(242, 244, 240, 0.72);
+      letter-spacing: 0.01em;
+    }
+  </style>
+
+  <div id="root" data-composition-id="s1" data-width="1920" data-height="1080">
+    <div id="s1-kicker-clip" class="clip" data-start="0.05" data-duration="2.95" data-track-index="2">
+      <p id="s1-kicker" class="s1-kicker">Appointments · Multi-tenant care</p>
+    </div>
+    <div id="s1-word-clip" class="clip" data-start="0.2" data-duration="2.8" data-track-index="2">
+      <h1 id="s1-word" class="s1-word">Care,</h1>
+    </div>
+    <div id="s1-dot-clip" class="clip" data-start="1.1" data-duration="1.9" data-track-index="2">
+      <span id="s1-dot" class="s1-dot" data-layout-ignore></span>
+    </div>
+    <div id="s1-sub-clip" class="clip" data-start="1.7" data-duration="1.3" data-track-index="2">
+      <p id="s1-sub" class="s1-sub">A hospital appointment platform, not a request form.</p>
+    </div>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#s1-kicker",
+      { opacity: 0, y: 18 },
+      { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+      0.05
+    );
+    tl.fromTo(
+      "#s1-word",
+      { opacity: 0, filter: "blur(14px)", y: 26 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.7, ease: "power4.out" },
+      0.2
+    );
+    tl.fromTo(
+      "#s1-dot",
+      { opacity: 0, scale: 0.4 },
+      { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2.2)" },
+      1.1
+    );
+    tl.fromTo(
+      "#s1-sub",
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+      1.7
+    );
+    tl.to(
+      ["#s1-word-clip", "#s1-sub-clip", "#s1-kicker-clip", "#s1-dot-clip"],
+      { opacity: 0, duration: 0.3, ease: "power2.in" },
+      2.6
+    );
+    window.__timelines["s1"] = tl;
+  </script>
+</template>
+

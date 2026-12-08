@@ -1,0 +1,200 @@
+﻿<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #f2f4f0;
+      font-family: "Inter", sans-serif;
+      color: #10201c;
+      overflow: hidden;
+    }
+    .s2-kicker {
+      position: absolute;
+      top: 72px;
+      left: 150px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(16, 32, 28, 0.6);
+    }
+    .s2-card {
+      position: absolute;
+      left: 150px;
+      top: 300px;
+      width: 560px;
+      background: #ffffff;
+      border: 1px solid rgba(16, 32, 28, 0.14);
+      border-radius: 16px;
+      padding: 44px 48px;
+    }
+    .s2-avatar {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: #1f4d43;
+      color: #f2f4f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Playfair Display", serif;
+      font-size: 34px;
+    }
+    .s2-doc-name {
+      font-family: "Playfair Display", serif;
+      font-size: 42px;
+      font-weight: 500;
+      margin-top: 26px;
+    }
+    .s2-doc-spec {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 20px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgb(177, 97, 68);
+      margin-top: 10px;
+    }
+    .s2-doc-meta {
+      font-size: 24px;
+      color: rgba(16, 32, 28, 0.7);
+      margin-top: 16px;
+    }
+    .s2-rail {
+      position: absolute;
+      left: 830px;
+      top: 300px;
+      width: 900px;
+    }
+    .s2-slot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid rgba(16, 32, 28, 0.2);
+      border-radius: 14px;
+      padding: 30px 40px;
+      margin-bottom: 26px;
+      background: #ffffff;
+    }
+    .s2-slot-time {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 34px;
+      font-weight: 500;
+    }
+    .s2-slot-state {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 19px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(16, 32, 28, 0.68);
+    }
+    .s2-slot--claimed {
+      background: #1f4d43;
+      border-color: #1f4d43;
+      color: #f2f4f0;
+    }
+    .s2-slot--claimed .s2-slot-state {
+      color: rgba(242, 244, 240, 0.85);
+    }
+    .s2-dim {
+      opacity: 0.38;
+    }
+    .s2-cursor {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid #c26a4a;
+      background: rgba(194, 106, 74, 0.25);
+    }
+    .s2-cursor::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #c26a4a;
+      transform: translate(-50%, -50%);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s2" data-width="1920" data-height="1080">
+    <div id="s2-kicker-clip" class="clip" data-start="0.2" data-duration="4.7" data-track-index="1">
+      <p id="s2-kicker">The booking rail · Generated availability</p>
+    </div>
+
+    <div id="s2-card-clip" class="clip" data-start="0.15" data-duration="4.85" data-track-index="2">
+      <div id="s2-card" class="s2-card">
+        <div id="s2-card-inner">
+          <span class="s2-avatar">SJ</span>
+          <p class="s2-doc-name">Dr. Sarah Johnson</p>
+          <p class="s2-doc-spec">Cardiology</p>
+          <p class="s2-doc-meta">Consultation ₹200 · 15 years · MD, Harvard</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="s2-rail-clip" class="clip" data-start="0.6" data-duration="4.4" data-track-index="3">
+      <div id="s2-rail" class="s2-rail">
+        <div id="s2-slot-a" class="s2-slot" style="margin-top: 0">
+          <span class="s2-slot-time">09:00</span>
+          <span class="s2-slot-state">Available</span>
+        </div>
+        <div id="s2-slot-b" class="s2-slot s2-slot--claimed">
+          <span class="s2-slot-time">09:30</span>
+          <span class="s2-slot-state">Claimed · You</span>
+        </div>
+        <div id="s2-slot-c" class="s2-slot s2-dim">
+          <span class="s2-slot-time">10:00</span>
+          <span class="s2-slot-state">Available</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="s2-cursor-clip" class="clip" data-start="2.0" data-duration="1.1" data-track-index="4">
+      <span id="s2-cursor" class="s2-cursor" data-layout-ignore></span>
+    </div>
+
+    <!-- SFX -->
+    <audio id="s2-chip1" data-start="0.75" data-duration="0.06" data-track-index="8" data-volume="0.5" src="assets/sfx/tick-soft.ogg"></audio>
+    <audio id="s2-chip2" data-start="1.2" data-duration="0.06" data-track-index="8" data-volume="0.5" src="assets/sfx/tick-soft.ogg"></audio>
+    <audio id="s2-click" data-start="3.15" data-duration="0.06" data-track-index="8" data-volume="0.7" src="assets/sfx/click-a.ogg"></audio>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s2-kicker", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.2);
+    tl.fromTo(
+      "#s2-card",
+      { opacity: 0, x: -60 },
+      { opacity: 1, x: 0, duration: 0.55, ease: "power4.out" },
+      0.15
+    );
+
+    // beat-grid: slot a 0.75s, slot b 1.20s, slot c 1.65s
+    tl.fromTo("#s2-slot-a", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.75);
+    tl.fromTo("#s2-slot-b", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 1.2);
+    tl.fromTo("#s2-slot-c", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 1.65);
+
+    // cursor moves toward 09:30, then the claim flips
+    tl.fromTo(
+      "#s2-cursor",
+      { x: 620, y: 640, opacity: 0 },
+      { x: 1050, y: 448, opacity: 1, duration: 1.0, ease: "power2.inOut" },
+      2.0
+    );
+    tl.to("#s2-cursor", { scale: 0.82, duration: 0.09, ease: "power2.in" }, 3.05);
+    tl.to("#s2-cursor", { scale: 1, duration: 0.14, ease: "power2.out" }, 3.16);
+    tl.to(
+      "#s2-slot-b",
+      { backgroundColor: "#1f4d43", borderColor: "#1f4d43", color: "#f2f4f0", duration: 0.3, ease: "power2.out" },
+      3.18
+    );
+    tl.to("#s2-slot-c", { opacity: 0.38, duration: 0.3 }, 3.3);
+    tl.to("#s2-cursor", { opacity: 0, duration: 0.3 }, 3.5);
+    window.__timelines["s2"] = tl;
+  </script>
+</template>

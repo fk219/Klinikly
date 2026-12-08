@@ -1,0 +1,192 @@
+﻿<template>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: #f2f4f0;
+      font-family: "Inter", sans-serif;
+      color: #10201c;
+      overflow: hidden;
+    }
+    .s3-kicker {
+      position: absolute;
+      top: 72px;
+      left: 150px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 28px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: rgba(16, 32, 28, 0.6);
+    }
+    .s3-chip {
+      position: absolute;
+      left: 640px;
+      top: 380px;
+      width: 640px;
+      border: 1px solid rgba(16, 32, 28, 0.2);
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 44px 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .s3-time {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 44px;
+      font-weight: 500;
+    }
+    .s3-doc {
+      font-size: 24px;
+      color: rgba(16, 32, 28, 0.72);
+    }
+    .s3-chip--won {
+      background: #1f4d43;
+      border-color: #1f4d43;
+      color: #f2f4f0;
+    }
+    .s3-chip--won .s3-doc {
+      color: rgba(242, 244, 240, 0.8);
+    }
+    .s3-deny {
+      position: absolute;
+      left: 640px;
+      top: 590px;
+      width: 640px;
+      border-radius: 16px;
+      background: #c26a4a;
+      color: #ffffff;
+      padding: 30px 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .s3-deny-label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .s3-deny-code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .s3-cursor {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .s3-cursor-a {
+      border: 4px solid #1f4d43;
+      color: #1f4d43;
+      background: rgba(31, 77, 67, 0.12);
+    }
+    .s3-cursor-b {
+      border: 4px solid #b3552f;
+      color: #b3552f;
+      background: rgba(194, 106, 74, 0.12);
+    }
+    .s3-index {
+      position: absolute;
+      top: 560px;
+      left: 150px;
+      width: 420px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 20px;
+      line-height: 1.9;
+      color: rgba(16, 32, 28, 0.72);
+    }
+  </style>
+
+  <div id="root" data-composition-id="s3" data-width="1920" data-height="1080">
+    <div id="s3-kicker-clip" class="clip" data-start="0.1" data-duration="3.5" data-track-index="1">
+      <p id="s3-kicker">Two patients. One slot.</p>
+    </div>
+
+    <div id="s3-chip-clip" class="clip" data-start="0.2" data-duration="3.4" data-track-index="2">
+      <div id="s3-chip" class="s3-chip">
+        <span class="s3-time">09:30</span>
+        <span class="s3-doc">Dr. Sarah Johnson</span>
+      </div>
+    </div>
+
+    <div id="s3-cursor-a-clip" class="clip" data-start="0.35" data-duration="1.35" data-track-index="3">
+      <span id="s3-cursor-a" class="s3-cursor s3-cursor-a" data-layout-ignore>A</span>
+    </div>
+    <div id="s3-cursor-b-clip" class="clip" data-start="0.55" data-duration="1.55" data-track-index="4">
+      <span id="s3-cursor-b" class="s3-cursor s3-cursor-b" data-layout-ignore>B</span>
+    </div>
+
+    <div id="s3-won-clip" class="clip" data-start="1.45" data-duration="2.15" data-track-index="5">
+      <div id="s3-chip-won" class="s3-chip s3-chip--won" style="position: absolute; left: 640px; top: 380px; width: 640px;">
+        <span class="s3-time">09:30</span>
+        <span class="s3-doc">Confirmed · Patient A</span>
+      </div>
+    </div>
+
+    <div id="s3-deny-clip" class="clip" data-start="1.95" data-duration="1.65" data-track-index="6">
+      <div id="s3-deny" class="s3-deny">
+        <span class="s3-deny-label">Already claimed</span>
+        <span class="s3-deny-code">HTTP 409</span>
+      </div>
+    </div>
+
+    <!-- SFX: beat-locked clicks -->
+    <audio id="s3-land-a" data-start="1.42" data-duration="0.06" data-track-index="8" data-volume="0.75" src="assets/sfx/click-b.ogg"></audio>
+    <audio id="s3-land-b" data-start="1.92" data-duration="0.3" data-track-index="9" data-volume="0.6" src="assets/sfx/deny.ogg"></audio>
+  </div>
+
+  <script>
+    const tl = gsap.timeline({ paused: true });
+
+    tl.fromTo("#s3-kicker", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 0.1);
+    tl.fromTo(
+      "#s3-chip",
+      { opacity: 0, scale: 0.94 },
+      { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out" },
+      0.2
+    );
+
+    // The race: A from top-left, B from bottom-right
+    tl.fromTo(
+      "#s3-cursor-a",
+      { x: -260, y: -220, opacity: 0 },
+      { x: 250, y: 60, opacity: 1, duration: 1.0, ease: "power2.inOut" },
+      0.35
+    );
+    tl.fromTo(
+      "#s3-cursor-b",
+      { x: 520, y: 420, opacity: 0 },
+      { x: 180, y: 40, opacity: 1, duration: 1.2, ease: "power2.inOut" },
+      0.55
+    );
+
+    // beat-locked: A lands, the chip flips to confirmed in place
+    tl.to("#s3-cursor-a", { scale: 0.8, duration: 0.08, ease: "power2.in" }, 1.38);
+    tl.set("#s3-cursor-a", { opacity: 0 }, 1.44);
+    tl.set("#s3-chip", { display: "none" }, 1.44);
+    tl.fromTo("#s3-chip-won", { opacity: 0, y: -14 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 1.5);
+
+    // B lands a beat later — denial
+    tl.to("#s3-cursor-b", { scale: 0.8, duration: 0.08, ease: "power2.in" }, 1.88);
+    tl.set("#s3-cursor-b", { opacity: 0 }, 1.94);
+    tl.fromTo("#s3-deny", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 1.98);
+
+    // hold, then clean exit
+    tl.to(
+      ["#s3-deny-clip", "#s3-won-clip", "#s3-kicker-clip"],
+      { opacity: 0, duration: 0.28, ease: "power2.in" },
+      3.3
+    );
+    window.__timelines["s3"] = tl;
+  </script>
+</template>

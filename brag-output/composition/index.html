@@ -1,0 +1,109 @@
+﻿<!doctype html>
+<html
+  lang="en"
+  data-composition-variables='[{"id":"brand","type":"string","label":"Brand","default":"Klinikly"},{"id":"tagline","type":"string","label":"Tagline","default":"Care, scheduled."}]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Klinikly — launch</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  </head>
+  <body style="background: #1f4d43">
+    <div
+      id="main"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="18.8"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- Scene hosts -->
+      <div
+        id="s1"
+        data-composition-id="s1"
+        data-composition-src="compositions/s1-hook.html"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="s2"
+        data-composition-id="s2"
+        data-composition-src="compositions/s2-rail.html"
+        data-start="3"
+        data-duration="5"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="s3"
+        data-composition-id="s3"
+        data-composition-src="compositions/s3-race.html"
+        data-start="8"
+        data-duration="3.6"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="s4"
+        data-composition-id="s4"
+        data-composition-src="compositions/s4-trust.html"
+        data-start="11.6"
+        data-duration="2.4"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+      <div
+        id="s5"
+        data-composition-id="s5"
+        data-composition-src="compositions/s5-outro.html"
+        data-start="14"
+        data-duration="4.8"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <!-- Captions overlay -->
+      <div
+        id="caps"
+        data-composition-id="caps"
+        data-composition-src="compositions/captions.html"
+        data-start="0"
+        data-duration="18.8"
+        data-track-index="2"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <!-- Audio -->
+      <audio
+        id="music"
+        data-start="0"
+        data-duration="18.8"
+        data-track-index="6"
+        data-volume="0.14"
+        data-fade-out="1.8"
+        src="assets/music/happy-beats-business-moves-vol-10-by-ende-dot-app.mp3"
+      ></audio>
+      <audio
+        id="vo"
+        data-start="0"
+        data-duration="18.2"
+        data-track-index="7"
+        data-volume="1"
+        src="assets/voiceover.wav"
+      ></audio>
+    </div>
+
+    <script>
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
+

@@ -1,0 +1,1 @@
+﻿Klinikly: care, scheduled. Real availability straight from hospital schedules — and when two patients want one slot, the database decides. Exactly one wins.
